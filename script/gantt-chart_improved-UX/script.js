@@ -11,6 +11,7 @@
    *   #Gantt、#GanttBody、#GanttJson、#GanttMinDate、#GanttPeriod。
    * - レコード側には StartTime / CompletionTime が必要です。
    * - 編集は標準の /items/{IssueId} を iframe で開きます。
+   * - 新規作成は Pleasanter 標準の新規作成コマンドが持つ URL を iframe で開きます。
    *   URL 形式が異なる環境だけ EDIT_PATH_PREFIX を変更してください。
    * - 非常に短いバーでも開始/終了ハンドルを表示したい場合は SHORT_BAR_HANDLE_MIN_WIDTH を小さくしてください。
    * - 成功メッセージの表示時間や、ドラッグ保存後の補助 UI 再生成タイミングを変える場合は、
@@ -25,6 +26,12 @@
   var DAY_MS = 86400000;
   // 編集モーダルの iframe が開く Pleasanter 標準のレコード編集 URL。
   var EDIT_PATH_PREFIX = '/items/';
+  // 新規作成コマンドから取得した URL が Pleasanter の items 新規作成系かを判定する。
+  var CREATE_URL_PATTERN = /\/items(?:\/|$).*?(new|create)|(?:new|create).*?\/items/i;
+  // 新規作成コマンドらしいボタン・リンクを判定するための文言。
+  var CREATE_TEXT_PATTERN = /新規|追加|作成|New|Create|Add/i;
+  // 保存ボタンや更新ボタンを新規作成コマンドと誤判定しないための除外文言。
+  var CREATE_TEXT_EXCLUDE_PATTERN = /保存|更新|Save|Update/i;
   // API 更新成功メッセージを短時間で消すための表示時間。
   var SUCCESS_MESSAGE_VISIBLE_MS = 1000;
   // ドラッグ保存後、Pleasanter 標準 DOM の再描画が落ち着いてから補助 UI を張り直す待ち時間。
@@ -221,7 +228,7 @@
     $('body').append($('<div/>', { id: SCRIPT_ID + '-backdrop' }));
     var modal = $('<div/>', { id: SCRIPT_ID + '-modal' });
     var head = $('<div/>', { id: SCRIPT_ID + '-modal-head' });
-    head.append($('<span/>', { text: 'タスク編集' }));
+    head.append($('<span/>', { id: SCRIPT_ID + '-modal-title', text: 'タスク編集' }));
     head.append($('<button/>', {
       id: SCRIPT_ID + '-modal-close',
       type: 'button',
@@ -235,15 +242,133 @@
 
   // MARK: iframe 編集モーダルと保存完了検知
 
-  // 対象レコードの標準編集画面を iframe で開く。
-  // 新しい編集開始時は、前回の保存待ち状態とポーリングを必ず破棄する。
-  function openEditModal(id) {
+  // 編集と新規作成で同じ iframe モーダルを使う。
+  // URL は呼び出し元で確定済みのものだけを渡し、この関数では推測しない。
+  function openItemModal(url, title) {
     ensureEditModal();
     pendingIframeSave = false;
     stopIframeSavePoll();
-    $('#' + SCRIPT_ID + '-iframe').attr('src', EDIT_PATH_PREFIX + id);
+    $('#' + SCRIPT_ID + '-modal-title').text(title || 'タスク編集');
+    $('#' + SCRIPT_ID + '-iframe').attr('title', title || 'タスク編集').attr('src', url);
     $('#' + SCRIPT_ID + '-backdrop').show();
     $('#' + SCRIPT_ID + '-modal').show();
+  }
+
+  // 対象レコードの標準編集画面を iframe で開く。
+  // 新しい編集開始時は、前回の保存待ち状態とポーリングを必ず破棄する。
+  function openEditModal(id) {
+    openItemModal(EDIT_PATH_PREFIX + id, 'タスク編集');
+  }
+
+  // URL を同一オリジンのパスへ正規化する。
+  // 外部サイトを iframe で開く挙動は入れず、異なるオリジンなら明示的に失敗させる。
+  function normalizeSameOriginPath(rawUrl) {
+    var anchor = document.createElement('a');
+    anchor.href = rawUrl;
+    var targetOrigin = anchor.protocol + '//' + anchor.host;
+    var currentOrigin = window.location.protocol + '//' + window.location.host;
+    if (targetOrigin !== currentOrigin) {
+      throw new Error('外部URLの新規作成画面は開けません: ' + rawUrl);
+    }
+    return anchor.pathname + anchor.search + anchor.hash;
+  }
+
+  // href や data 属性などから取得した URL が、新規作成画面として使えるかを検証する。
+  function normalizeCreateUrl(rawUrl) {
+    if (!rawUrl || /^#|^javascript:/i.test(String(rawUrl))) return null;
+    var url = normalizeSameOriginPath(rawUrl);
+    if (!CREATE_URL_PATTERN.test(url)) return null;
+    return url;
+  }
+
+  // ボタン・リンクの文字や属性から、新規作成コマンドらしさを判定する。
+  // 保存・更新系は iframe 内でも親画面でも別処理なので除外する。
+  function createCommandText(control) {
+    return String(
+      control.textContent ||
+      control.value ||
+      control.title ||
+      control.getAttribute('aria-label') ||
+      control.id ||
+      control.name ||
+      control.className ||
+      ''
+    );
+  }
+
+  function hasCreateCommandText(control) {
+    var text = createCommandText(control);
+    return CREATE_TEXT_PATTERN.test(text) && !CREATE_TEXT_EXCLUDE_PATTERN.test(text);
+  }
+
+  // onclick へ直書きされた遷移 URL があれば取り出す。
+  // URL が読めない onclick は推測せず、呼び出し側で失敗表示にする。
+  function createUrlFromOnclick(control) {
+    var onclick = control.getAttribute && control.getAttribute('onclick');
+    if (!onclick) return null;
+    var match = onclick.match(/['"]([^'"]*\/items[^'"]*(?:new|create)[^'"]*)['"]/i) ||
+      onclick.match(/['"]([^'"]*(?:new|create)[^'"]*\/items[^'"]*)['"]/i);
+    return match ? match[1] : null;
+  }
+
+  // 標準の新規作成コマンドが持つ URL を取得する。
+  // 取れない場合は URL を作らない。間違ったサイトへ作成する方が危険なため。
+  function resolveCreateUrl(control) {
+    var candidates = [
+      control.getAttribute && control.getAttribute('href'),
+      control.getAttribute && control.getAttribute('data-url'),
+      control.getAttribute && control.getAttribute('data-href'),
+      control.getAttribute && control.getAttribute('data-action'),
+      createUrlFromOnclick(control)
+    ];
+    var form = control.form || (control.closest && control.closest('form'));
+    if (form && (!form.method || String(form.method).toLowerCase() === 'get')) {
+      candidates.push(form.getAttribute('action'));
+    }
+    for (var i = 0; i < candidates.length; i += 1) {
+      var normalized = normalizeCreateUrl(candidates[i]);
+      if (normalized) return normalized;
+    }
+    return null;
+  }
+
+  // 新規作成コマンドとして扱う範囲を絞る。
+  // URL を取得できない場合でも、この範囲なら画面遷移させずエラーにする。
+  function isLikelyCreateCommand(control) {
+    if (!hasCreateCommandText(control)) return false;
+    if (control.getAttribute && normalizeCreateUrl(control.getAttribute('href'))) return true;
+    if (/New|Create|Add|新規|追加|作成/i.test(String(control.id || control.name || control.className || ''))) return true;
+    return !!(control.closest && control.closest('#MainCommands,#GanttCommands,#ViewModeContainer,#Commands,.command-left,.command-right'));
+  }
+
+  // 親画面の新規作成操作を捕捉し、標準遷移の代わりに iframe モーダルで開く。
+  function handleCreateCommandClick(ev) {
+    var target = ev.target;
+    var control = target && target.closest ? target.closest('a,button,input[type="button"],input[type="submit"]') : null;
+    var modal = document.getElementById(SCRIPT_ID + '-modal');
+    if (!control || (modal && modal.contains(control))) return;
+    if (!isLikelyCreateCommand(control)) return;
+
+    var url;
+    try {
+      url = resolveCreateUrl(control);
+    } catch (e) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
+      showMessage('alert-error', e.message);
+      return;
+    }
+
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
+
+    if (!url) {
+      showMessage('alert-error', '新規作成画面のURLを取得できないため、画面遷移なしでは開けません。');
+      return;
+    }
+    openItemModal(url, 'タスク新規作成');
   }
 
   // 編集モーダルを閉じる。
@@ -683,6 +808,7 @@
   function bindStandardRedrawEvents() {
     if (document.body.dataset.codexGanttRedrawBound) return;
     document.body.dataset.codexGanttRedrawBound = '1';
+    document.addEventListener('click', handleCreateCommandClick, true);
     $(document).ajaxComplete(function () {
       scheduleBindGantt();
     });
