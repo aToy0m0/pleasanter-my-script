@@ -4,7 +4,7 @@
     "BaseSiteId": 549,
     "Server": "http://localhost:50001",
     "CreatorName": "Administrator",
-    "PackageTime": "2026-06-14T13:01:01.7268513+00:00",
+    "PackageTime": "2026-06-15T12:52:12.9445015+00:00",
     "Convertors": [
       {
         "SiteId": 549,
@@ -20,14 +20,14 @@
         "IncludeData": true
       },
       {
-        "SiteId": 552,
-        "SiteTitle": "案件",
+        "SiteId": 551,
+        "SiteTitle": "タスク",
         "ReferenceType": "Issues",
         "IncludeData": true
       },
       {
-        "SiteId": 551,
-        "SiteTitle": "タスク",
+        "SiteId": 552,
+        "SiteTitle": "案件",
         "ReferenceType": "Issues",
         "IncludeData": true
       }
@@ -120,87 +120,6 @@
             "Comments"
           ]
         },
-        "NoDisplayIfReadOnly": false,
-        "NotInheritPermissionsWhenCreatingSite": false
-      },
-      "Publish": false,
-      "DisableCrossSearch": false,
-      "Comments": []
-    },
-    {
-      "TenantId": 1,
-      "SiteId": 552,
-      "Title": "案件",
-      "SiteName": "",
-      "SiteGroupName": "",
-      "Body": "",
-      "GridGuide": "",
-      "EditorGuide": "",
-      "CalendarGuide": "",
-      "CrosstabGuide": "",
-      "GanttGuide": "",
-      "BurnDownGuide": "",
-      "TimeSeriesGuide": "",
-      "AnalyGuide": "",
-      "KambanGuide": "",
-      "ImageLibGuide": "",
-      "ReferenceType": "Issues",
-      "ParentId": 549,
-      "InheritPermission": 549,
-      "SiteSettings": {
-        "Version": 1.017,
-        "ReferenceType": "Issues",
-        "GridColumns": [
-          "IssueId",
-          "Title",
-          "ClassA",
-          "StartTime",
-          "CompletionTime",
-          "ProgressRate",
-          "Status",
-          "Manager",
-          "Owner",
-          "UpdatedTime"
-        ],
-        "EditorColumnHash": {
-          "General": [
-            "IssueId",
-            "Ver",
-            "Title",
-            "Body",
-            "ClassA",
-            "StartTime",
-            "CompletionTime",
-            "ProgressRate",
-            "Status",
-            "Manager",
-            "Owner",
-            "Comments"
-          ]
-        },
-        "Columns": [
-          {
-            "ColumnName": "ClassA",
-            "LabelText": "部門目標",
-            "ChoicesText": "[[550]]",
-            "Link": true,
-            "SearchType": "PartialMatch"
-          }
-        ],
-        "Links": [
-          {
-            "ColumnName": "ClassA",
-            "SiteId": 550
-          }
-        ],
-        "Scripts": [
-          {
-            "Title": "DaD",
-            "Gantt": true,
-            "Body": "(function () {\n  'use strict';\n  /*\n   * ガントUX拡張\n   * 公開場所：https://github.com/aToy0m0/pleasanter-my-script\n   *\n   * コピー利用時の注意:\n   * - このクライアントスクリプトは、ガントチャートを有効にした別サイトへコピーして使う想定です。\n   * - このスクリプト内には SiteId、親 SiteId、API キー、特定テーブルの参照 ID は固定していません。\n   * - コピー先サイトには Pleasanter 標準のガント DOM が必要です:\n   *   #Gantt、#GanttBody、#GanttJson、#GanttMinDate、#GanttPeriod。\n   * - レコード側には StartTime / CompletionTime が必要です。\n   * - 編集は標準の /items/{IssueId} を iframe で開きます。\n   *   URL 形式が異なる環境だけ EDIT_PATH_PREFIX を変更してください。\n   * - 非常に短いバーでも開始/終了ハンドルを表示したい場合は SHORT_BAR_HANDLE_MIN_WIDTH を小さくしてください。\n   * - 成功メッセージの表示時間や、ドラッグ保存後の補助 UI 再生成タイミングを変える場合は、\n   *   SUCCESS_MESSAGE_VISIBLE_MS と DRAG_SAVE_REBIND_MS を変更してください。\n   */\n\n  // MARK: 設定値と共有状態\n\n  // 生成する DOM / CSS / イベント名前空間の衝突を避けるための接頭辞。\n  var SCRIPT_ID = 'codex-gantt-ux';\n  // 日付差分を「日」単位へ変換するための固定値。タイムゾーンをまたぐ時刻は扱わず、日付だけを扱う。\n  var DAY_MS = 86400000;\n  // 編集モーダルの iframe が開く Pleasanter 標準のレコード編集 URL。\n  var EDIT_PATH_PREFIX = '/items/';\n  // API 更新成功メッセージを短時間で消すための表示時間。\n  var SUCCESS_MESSAGE_VISIBLE_MS = 1000;\n  // ドラッグ保存後、Pleasanter 標準 DOM の再描画が落ち着いてから補助 UI を張り直す待ち時間。\n  var DRAG_SAVE_REBIND_MS = 80;\n  // 幅が短すぎるバーには左右ハンドルを出さず、バー本体の操作性を優先する。\n  var SHORT_BAR_HANDLE_MIN_WIDTH = 16;\n  // iframe 内保存後の成功メッセージ検知ポーリング間隔。\n  var IFRAME_SAVE_POLL_INTERVAL_MS = 500;\n  // iframe の保存完了を待つ最大回数。無限ポーリングを避ける。\n  var IFRAME_SAVE_POLL_MAX_TRIES = 30;\n  // ガント再描画イベントが連続した場合に bindGantt() をまとめる待ち時間。\n  var REDRAW_DEBOUNCE_MS = 80;\n  // iframe 内で保存系操作が押されたあとだけ、自動クローズ判定を有効にする。\n  var pendingIframeSave = false;\n  // iframe 保存完了検知用 setInterval のハンドル。\n  var iframeSavePollTimer = null;\n  // ガント補助 UI の再バインドを遅延実行する setTimeout のハンドル。\n  var ganttRefreshTimer = null;\n  // Pleasanter 標準ガント DOM の差し替えを監視する MutationObserver。\n  var ganttObserver = null;\n  // 自分自身の補助 UI 追加で MutationObserver が再帰的に反応しないようにするフラグ。\n  var isBindingGantt = false;\n\n  // MARK: メッセージ表示と日付ユーティリティ\n\n  // Pleasanter 標準の #Message 領域へ結果を表示する。\n  // 成功メッセージはドラッグ操作の邪魔にならないよう短時間で消す。\n  function showMessage(css, text) {\n    if (css === 'alert-success') {\n      $('#Message .body.alert-success').parent().remove();\n    }\n    $p.setMessage('#Message', JSON.stringify({ Css: css, Text: text }));\n    if (css === 'alert-success') {\n      window.setTimeout(function () {\n        $('#Message .body.alert-success').parent().remove();\n      }, SUCCESS_MESSAGE_VISIBLE_MS);\n    }\n  }\n\n  // Pleasanter の日付文字列を Date に変換する。\n  // 保存値へ使うため、形式不正や存在しない日付はここで止める。\n  function parseDate(value) {\n    if (value instanceof Date) return new Date(value.getFullYear(), value.getMonth(), value.getDate());\n    var text = String(value || '').slice(0, 10).replace(/-/g, '/');\n    var parts = text.split('/').map(Number);\n    if (parts.length !== 3 || parts.some(function (part) { return !isFinite(part); })) {\n      throw new Error('日付形式が不正です: ' + value);\n    }\n    var date = new Date(parts[0], parts[1] - 1, parts[2]);\n    // レビュー観点: JS Date は 2026/02/31 を 2026/03/03 のように補正するため、保存前に実在日付だけを許可する。\n    if (\n      date.getFullYear() !== parts[0] ||\n      date.getMonth() !== parts[1] - 1 ||\n      date.getDate() !== parts[2]\n    ) {\n      throw new Error('存在しない日付です: ' + value);\n    }\n    return date;\n  }\n\n  // Date を Pleasanter の日付入力で扱いやすい yyyy/MM/dd 形式へ戻す。\n  function formatDate(date) {\n    var y = date.getFullYear();\n    var m = String(date.getMonth() + 1).padStart(2, '0');\n    var d = String(date.getDate()).padStart(2, '0');\n    return y + '/' + m + '/' + d;\n  }\n\n  // yyyy/MM/dd 文字列に日数差分を加算し、同じ形式で返す。\n  function addDays(value, days) {\n    var date = parseDate(value);\n    date.setDate(date.getDate() + days);\n    return formatDate(date);\n  }\n\n  // 2つの日付文字列の差分日数を返す。\n  // 現状では未使用だが、期間表示や検証を戻す場合のため残している。\n  function daysBetween(start, end) {\n    return Math.round((parseDate(end).getTime() - parseDate(start).getTime()) / DAY_MS);\n  }\n\n  // 月単位のガイドを扱うための補助。現状の月ガイド表示は無効化されている。\n  function addMonths(date, months) {\n    return new Date(date.getFullYear(), date.getMonth() + months, 1);\n  }\n\n  // 月ガイド表示用のラベル生成。現状の月ガイド表示は無効化されている。\n  function monthLabel(date) {\n    return date.getFullYear() + '年' + (date.getMonth() + 1) + '月';\n  }\n\n  // MARK: ガントデータ読み書きと API 更新\n\n  // Pleasanter 標準が埋め込む #GanttJson から、実レコード行だけを取り出す。\n  // JSON 破損時は画面へ失敗を出し、以降のバインド処理を空配列で止める。\n  function rows() {\n    try {\n      return JSON.parse($('#GanttJson').val() || '[]').filter(function (row) { return row.Id > 0; });\n    } catch (e) {\n      showMessage('alert-error', 'ガントデータの読み取りに失敗しました: ' + e.message);\n      return [];\n    }\n  }\n\n  // API 保存後に画面内の #GanttJson も更新し、直後の再バインドが古い日付を読まないようにする。\n  function updateGanttJsonRecord(id, next) {\n    var field = $('#GanttJson');\n    if (!field.length) return;\n    var data;\n    try {\n      data = JSON.parse(field.val() || '[]');\n    } catch (e) {\n      throw new Error('保存後のガントデータ更新に失敗しました: ' + e.message);\n    }\n    var found = false;\n    data.forEach(function (row) {\n      if (Number(row.Id) !== Number(id)) return;\n      row.StartTime = next.StartTime;\n      row.CompletionTime = next.CompletionTime;\n      row.DisplayCompletionTime = next.CompletionTime;\n      found = true;\n    });\n    if (!found) {\n      throw new Error('保存後のガントデータ更新対象が見つかりません: ' + id);\n    }\n    field.val(JSON.stringify(data));\n  }\n\n  // Pleasanter のクライアント API でレコード日付を更新する。\n  // 失敗時はフォールバック保存をせず、API 応答をそのままエラー表示する。\n  function apiUpdateRecord(id, data, callbacks) {\n    var payload = $.extend({ ApiVersion: 1.1 }, data);\n    $p.apiUpdate({\n      id: id,\n      data: payload,\n      done: function () {\n        showMessage('alert-success', 'タスクを更新しました。');\n        if (callbacks && typeof callbacks.done === 'function') callbacks.done();\n      },\n      fail: function (res) {\n        showMessage('alert-error', 'タスク更新に失敗しました: ' + JSON.stringify(res));\n        if (callbacks && typeof callbacks.fail === 'function') callbacks.fail(res);\n      }\n    });\n  }\n\n  // MARK: 補助 UI の CSS と固定 DOM\n\n  // ドラッグ線、ホバー日付、編集モーダルなど、このスクリプトが追加する UI の CSS を一度だけ注入する。\n  function ensureStyle() {\n    if ($('#' + SCRIPT_ID + '-style').length) return;\n    $('<style/>', { id: SCRIPT_ID + '-style', text: [\n      '.' + SCRIPT_ID + '-drag-line{position:absolute;top:0;bottom:0;width:3px;background:#2563eb;border-left:1px dashed #fff;border-right:1px dashed #fff;z-index:12;pointer-events:none;display:none;}',\n      '.' + SCRIPT_ID + '-drag-label{position:absolute;top:6px;transform:translateX(8px);background:#2563eb;color:#fff;border-radius:3px;padding:2px 6px;font-size:11px;line-height:1.3;white-space:nowrap;}',\n      '.' + SCRIPT_ID + '-drag-tip{position:fixed;z-index:10000;background:#1f2937;color:#fff;border-radius:4px;padding:7px 9px;font-size:12px;line-height:1.45;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none;display:none;}',\n      '.' + SCRIPT_ID + '-hover-line{position:absolute;top:0;bottom:0;width:2px;background:#0f766e;z-index:11;pointer-events:none;display:none;}',\n      '.' + SCRIPT_ID + '-hover-tip{position:fixed;z-index:10000;background:#0f766e;color:#fff;border-radius:4px;padding:5px 7px;font-size:12px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.22);pointer-events:none;display:none;white-space:nowrap;}',\n      '#Gantt [data-codex-grippable=\"1\"]{stroke:#0b74de;stroke-width:1.5px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25));cursor:grab;}',\n      '#Gantt text[data-id]{cursor:grab;}',\n      '#Gantt [data-codex-handle]{cursor:ew-resize;}',\n      '#Gantt [data-codex-edit]{cursor:pointer;}',\n      '#' + SCRIPT_ID + '-modal{display:none;position:fixed;inset:5vh 5vw;z-index:10001;background:#fff;border:1px solid #9aa4b2;box-shadow:0 8px 28px rgba(0,0,0,.32);}',\n      '#' + SCRIPT_ID + '-modal-head{height:42px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #d5dbe1;background:#f8f9fa;font-weight:600;}',\n      '#' + SCRIPT_ID + '-modal iframe{width:100%;height:calc(100% - 43px);border:0;}',\n      '#' + SCRIPT_ID + '-modal-close{min-width:72px;}',\n      '#' + SCRIPT_ID + '-backdrop{display:none;position:fixed;inset:0;z-index:10000;background:rgba(17,24,39,.35);}'\n    ].join('\\n') }).appendTo('head');\n  }\n\n  // ドラッグ中の縦線・ツールチップと、空白ホバー時の日付ガイドを一度だけ配置する。\n  function ensureDragHelpers() {\n    ensureStyle();\n    if (!$('#' + SCRIPT_ID + '-drag-line').length) {\n      var line = $('<div/>', { id: SCRIPT_ID + '-drag-line', class: SCRIPT_ID + '-drag-line' });\n      line.append($('<div/>', { class: SCRIPT_ID + '-drag-label', text: '変更先' }));\n      $('#GanttBody').css('position', 'relative').append(line);\n    }\n    if (!$('#' + SCRIPT_ID + '-drag-tip').length) {\n      $('body').append($('<div/>', { id: SCRIPT_ID + '-drag-tip', class: SCRIPT_ID + '-drag-tip' }));\n    }\n    if (!$('#' + SCRIPT_ID + '-hover-line').length) {\n      $('#GanttBody').append($('<div/>', { id: SCRIPT_ID + '-hover-line', class: SCRIPT_ID + '-hover-line' }));\n    }\n    if (!$('#' + SCRIPT_ID + '-hover-tip').length) {\n      $('body').append($('<div/>', { id: SCRIPT_ID + '-hover-tip', class: SCRIPT_ID + '-hover-tip' }));\n    }\n  }\n\n  // 編集用 iframe モーダルを一度だけ生成する。\n  // iframe 内の load イベントで保存完了検知を仕込む。\n  function ensureEditModal() {\n    ensureStyle();\n    if ($('#' + SCRIPT_ID + '-modal').length) return;\n    $('body').append($('<div/>', { id: SCRIPT_ID + '-backdrop' }));\n    var modal = $('<div/>', { id: SCRIPT_ID + '-modal' });\n    var head = $('<div/>', { id: SCRIPT_ID + '-modal-head' });\n    head.append($('<span/>', { text: 'タスク編集' }));\n    head.append($('<button/>', {\n      id: SCRIPT_ID + '-modal-close',\n      type: 'button',\n      class: 'button button-icon',\n      text: '閉じる'\n    }).on('click', closeEditModal));\n    modal.append(head);\n    modal.append($('<iframe/>', { id: SCRIPT_ID + '-iframe', title: 'タスク編集' }).on('load', handleIframeLoad));\n    $('body').append(modal);\n  }\n\n  // MARK: iframe 編集モーダルと保存完了検知\n\n  // 対象レコードの標準編集画面を iframe で開く。\n  // 新しい編集開始時は、前回の保存待ち状態とポーリングを必ず破棄する。\n  function openEditModal(id) {\n    ensureEditModal();\n    pendingIframeSave = false;\n    stopIframeSavePoll();\n    $('#' + SCRIPT_ID + '-iframe').attr('src', EDIT_PATH_PREFIX + id);\n    $('#' + SCRIPT_ID + '-backdrop').show();\n    $('#' + SCRIPT_ID + '-modal').show();\n  }\n\n  // 編集モーダルを閉じる。\n  // 既存挙動維持のため、保存有無にかかわらずページ全体を再読み込みする。\n  function closeEditModal() {\n    stopIframeSavePoll();\n    $('#' + SCRIPT_ID + '-modal').hide();\n    $('#' + SCRIPT_ID + '-backdrop').hide();\n    $('#' + SCRIPT_ID + '-iframe').attr('src', 'about:blank');\n    window.location.reload();\n  }\n\n  // iframe 保存完了検知のポーリングを停止する。\n  // モーダルを閉じる時と、成功検知または最大試行到達時に呼ぶ。\n  function stopIframeSavePoll() {\n    if (iframeSavePollTimer) {\n      clearInterval(iframeSavePollTimer);\n      iframeSavePollTimer = null;\n    }\n  }\n\n  // iframe 内でクリックされた要素が保存・更新系の操作かを文字列で判定する。\n  // Pleasanter の環境差を吸収するため、表示文字・value・id・name を見る。\n  function isSaveControl(target) {\n    var control = target && target.closest ? target.closest('button,input[type=\"button\"],input[type=\"submit\"],a') : null;\n    if (!control) return false;\n    var text = String(control.textContent || control.value || control.id || control.name || '');\n    return /保存|更新|作成|Update|Create|Save/i.test(text);\n  }\n\n  // iframe 内のメッセージ文面から保存成功を推定する。\n  // エラー系の文言がある場合は成功扱いにしない。\n  function iframeHasSaveSuccess(doc) {\n    var text = doc && doc.body ? doc.body.innerText || '' : '';\n    if (/失敗|エラー|不正|入力してください|必須|確認してください/.test(text)) return false;\n    return /更新しました|保存しました|作成しました|完了しました/.test(text);\n  }\n\n  // 保存ボタン押下後の iframe を確認し、成功メッセージを見つけたら閉じて再読み込みする。\n  // クロスオリジン等で iframe に触れない場合は自動検知を諦め、失敗を明示する。\n  function maybeCloseAfterIframeSave() {\n    var iframe = document.getElementById(SCRIPT_ID + '-iframe');\n    if (!pendingIframeSave || !iframe || iframe.getAttribute('src') === 'about:blank') return false;\n    var doc;\n    try {\n      doc = iframe.contentDocument || iframe.contentWindow.document;\n    } catch (e) {\n      showMessage('alert-error', '編集 iframe の内容にアクセスできないため、保存完了を自動検知できません: ' + e.message);\n      stopIframeSavePoll();\n      return false;\n    }\n    if (iframeHasSaveSuccess(doc)) {\n      pendingIframeSave = false;\n      stopIframeSavePoll();\n      $('#' + SCRIPT_ID + '-modal').hide();\n      $('#' + SCRIPT_ID + '-backdrop').hide();\n      $('#' + SCRIPT_ID + '-iframe').attr('src', 'about:blank');\n      window.location.reload();\n      return true;\n    }\n    return false;\n  }\n\n  // iframe の保存成功を一定間隔で監視する。\n  // 最大回数を超えた場合は黙って監視だけ止め、画面上の編集状態は残す。\n  function startIframeSavePoll() {\n    stopIframeSavePoll();\n    var tries = 0;\n    iframeSavePollTimer = setInterval(function () {\n      tries += 1;\n      if (maybeCloseAfterIframeSave() || tries >= IFRAME_SAVE_POLL_MAX_TRIES) stopIframeSavePoll();\n    }, IFRAME_SAVE_POLL_INTERVAL_MS);\n  }\n\n  // iframe 読み込み完了時に、保存系クリックと submit を監視する。\n  // 同じ iframe body に複数回リスナーを付けないよう dataset でガードする。\n  function handleIframeLoad() {\n    var iframe = document.getElementById(SCRIPT_ID + '-iframe');\n    if (!iframe || iframe.getAttribute('src') === 'about:blank') return;\n    var doc;\n    try {\n      doc = iframe.contentDocument || iframe.contentWindow.document;\n    } catch (e) {\n      showMessage('alert-error', '編集 iframe の内容にアクセスできないため、保存完了を自動検知できません: ' + e.message);\n      return;\n    }\n    if (!doc || !doc.body) return;\n    if (!doc.body.dataset.codexSaveWatcher) {\n      doc.body.dataset.codexSaveWatcher = '1';\n      doc.addEventListener('click', function (ev) {\n        if (isSaveControl(ev.target)) {\n          pendingIframeSave = true;\n          startIframeSavePoll();\n        }\n      }, true);\n      doc.addEventListener('submit', function () {\n        pendingIframeSave = true;\n        startIframeSavePoll();\n      }, true);\n    }\n    maybeCloseAfterIframeSave();\n  }\n\n  // MARK: SVG 操作とガント座標計算\n\n  // SVG 名前空間でノードを生成し、指定属性をまとめて付与する。\n  function svgNode(name, attrs) {\n    var node = document.createElementNS('http://www.w3.org/2000/svg', name);\n    Object.keys(attrs).forEach(function (key) { node.setAttribute(key, attrs[key]); });\n    return node;\n  }\n\n  // SVG 要素へ title を追加し、ブラウザ標準ツールチップで操作説明を出す。\n  function appendTitle(node, text) {\n    var title = svgNode('title', {});\n    title.textContent = text;\n    node.appendChild(title);\n    return node;\n  }\n\n  // SVG 属性を数値として読む。存在しない・数値でない属性は null にして呼び出し側で無視する。\n  function numericAttr(el, attr) {\n    var value = parseFloat(el.getAttribute(attr) || '');\n    return isFinite(value) ? value : null;\n  }\n\n  // Pleasanter 標準ガントの縦グリッド path から x 座標を取り出す。\n  // 想定外の path 形式は null を返し、標準スケール計算側で明示的に失敗させる。\n  function parseVerticalGridX(path) {\n    var d = path.getAttribute('d') || '';\n    var match = d.match(/^M(-?\\d+(?:\\.\\d+)?),10L\\1,/);\n    return match ? Number(match[1]) : null;\n  }\n\n  // #GanttPeriod から表示期間の日数を取得する。\n  // 日付保存計算に直結する値なので、取れない場合は推定せず例外にする。\n  function ganttPeriod() {\n    var raw = $('#GanttPeriod').text() || $('#GanttPeriod').val();\n    var period = Number(raw);\n    // レビュー観点: 期間が取れない状態でドラッグ日数を推定すると、誤った日付を保存するため明示的に止める。\n    if (!isFinite(period) || period <= 0) {\n      throw new Error('ガント期間が取得できません: ' + raw);\n    }\n    return period;\n  }\n\n  // SVG の縦グリッド座標から、ガント左端・右端・1日あたり幅を算出する。\n  // DOM 仕様変更で座標が取れない場合は、見た目上の幅で代用せず処理を止める。\n  function standardScale(period) {\n    var xs = $('#Gantt path').toArray()\n      .map(parseVerticalGridX)\n      .filter(function (x) { return x !== null && isFinite(x); })\n      .sort(function (a, b) { return a - b; });\n    // レビュー観点: グリッド座標が取れない場合の幅フォールバックは禁止。日付保存に直結するため失敗を表示する。\n    if (xs.length < 2) {\n      throw new Error('ガントの縦グリッド座標が取得できないため、日付計算を中止しました。');\n    }\n    var left = xs[0];\n    var right = xs[xs.length - 1];\n    var width = right - left;\n    if (!isFinite(width) || width <= 0) {\n      throw new Error('ガントの縦グリッド幅が不正なため、日付計算を中止しました。');\n    }\n    var dayWidth = width / period;\n    if (!isFinite(dayWidth) || dayWidth <= 0) {\n      throw new Error('ガントの日幅が不正なため、日付計算を中止しました。');\n    }\n    return {\n      left: left,\n      right: right,\n      width: width,\n      dayWidth: dayWidth\n    };\n  }\n\n  // ガント表示の基準日を Pleasanter 標準 hidden/input から読む。\n  // 環境差に備えて #GanttMinDate を優先し、なければ #GanttStartDate を使う。\n  function chartStartDate() {\n    var value = $('#GanttMinDate').val() || $('#GanttStartDate').val();\n    return value ? parseDate(value) : null;\n  }\n\n  // SVG 要素を x 方向へ平行移動する。\n  // rect/text/line/circle 系属性と polyline/polygon の points を対象にする。\n  function moveElement(el, dx) {\n    ['x', 'x1', 'x2', 'cx'].forEach(function (attr) {\n      var value = numericAttr(el, attr);\n      if (value !== null) el.setAttribute(attr, String(value + dx));\n    });\n    var points = el.getAttribute('points');\n    if (points) {\n      el.setAttribute('points', points.replace(/(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)/g, function (_, x, y) {\n        return (Number(x) + dx) + ',' + y;\n      }));\n    }\n  }\n\n  // 各レコードのメインバーを探す。\n  // 同じ data-id の rect が複数あるため、幅が最大の rect を操作対象として選ぶ。\n  function findMainBars() {\n    var selected = {};\n    $('#Gantt rect[data-id]').not('[data-codex-handle],[data-codex-edit]').each(function () {\n      var id = Number(this.getAttribute('data-id'));\n      var w = numericAttr(this, 'width') || 0;\n      var h = numericAttr(this, 'height') || 0;\n      if (!id || w < 1 || h < 6) return;\n      if (!selected[id] || w > selected[id].w) selected[id] = { el: this, w: w, h: h };\n    });\n    return selected;\n  }\n\n  // ドラッグプレビューで同時に動かす、同じ data-id の SVG 要素一式を返す。\n  function previewElements(id) {\n    return $('#Gantt [data-id=\"' + id + '\"]').toArray();\n  }\n\n  // ドラッグモードに応じて SVG 要素の見た目だけを移動・伸縮する。\n  // API 保存前のプレビュー用であり、実データはここでは変更しない。\n  function resizeElement(el, dx, mode) {\n    var handle = el.getAttribute('data-codex-handle');\n    var isEdit = el.getAttribute('data-codex-edit') || el.getAttribute('data-codex-edit-icon');\n    var isGenerated = handle || isEdit;\n    var tag = el.tagName.toLowerCase();\n\n    if (mode === 'move') {\n      moveElement(el, dx);\n      return;\n    }\n    if (mode === 'start') {\n      if (handle === 'end') return;\n      if (isEdit || handle === 'start' || tag === 'text') {\n        moveElement(el, dx);\n        return;\n      }\n      if (!isGenerated && tag === 'rect') {\n        var x = numericAttr(el, 'x');\n        var width = numericAttr(el, 'width');\n        if (x !== null) el.setAttribute('x', String(x + dx));\n        if (width !== null) el.setAttribute('width', String(Math.max(1, width - dx)));\n      }\n      return;\n    }\n    if (mode === 'end') {\n      if (handle === 'end') {\n        moveElement(el, dx);\n        return;\n      }\n      if (!isGenerated && tag === 'rect') {\n        var endWidth = numericAttr(el, 'width');\n        if (endWidth !== null) el.setAttribute('width', String(Math.max(1, endWidth + dx)));\n      }\n    }\n  }\n\n  // MARK: ガント上の補助ハンドルとホバーガイド\n\n  // このスクリプトが生成した開始・終了ハンドルと編集ボタンだけを削除する。\n  // Pleasanter 標準のガント要素は消さない。\n  function clearGeneratedHandles() {\n    $('#Gantt [data-codex-handle], #Gantt [data-codex-edit], #Gantt [data-codex-edit-icon]').remove();\n  }\n\n  // 月ガイド系の生成物を削除する。\n  // 現状 ensureMonthGuide() はクリアのみで、月ガイドの再生成は行わない。\n  function clearMonthGuide() {\n    $('#Gantt [data-codex-month-line], #Gantt [data-codex-month-label]').remove();\n    $('#' + SCRIPT_ID + '-month-guide').remove();\n  }\n\n  // 月ガイド表示の入口。\n  // 旧実装の残骸を消すだけにして、既存の見た目を変えない。\n  function ensureMonthGuide() {\n    clearMonthGuide();\n  }\n\n  // ガント空白部分にマウスを置いた時、対応する日付を縦線とツールチップで表示する。\n  // バー上ではドラッグ操作と競合するため非表示にする。\n  function bindHoverDateGuide() {\n    var body = $('#GanttBody');\n    var svg = $('#Gantt');\n    var line = $('#' + SCRIPT_ID + '-hover-line');\n    var tip = $('#' + SCRIPT_ID + '-hover-tip');\n    if (!body.length || !svg.length || !line.length || !tip.length) return;\n    body.off('mousemove.' + SCRIPT_ID + ' mouseleave.' + SCRIPT_ID);\n    body.on('mousemove.' + SCRIPT_ID, function (ev) {\n      var period;\n      var scale;\n      var start;\n      try {\n        period = ganttPeriod();\n        scale = standardScale(period);\n        start = chartStartDate();\n      } catch (e) {\n        line.hide();\n        tip.hide();\n        // レビュー観点: mousemove で同じエラーを連発しない。初回だけ表示して、操作は止める。\n        if (!body.data(SCRIPT_ID + '-hover-error-shown')) {\n          body.data(SCRIPT_ID + '-hover-error-shown', '1');\n          showMessage('alert-error', e.message);\n        }\n        return;\n      }\n      if (!start) {\n        line.hide();\n        tip.hide();\n        return;\n      }\n      var target = ev.target;\n      if (target && target.closest && target.closest('[data-id]')) {\n        line.hide();\n        tip.hide();\n        return;\n      }\n      var svgBox = svg.get(0).getBoundingClientRect();\n      var bodyBox = body.get(0).getBoundingClientRect();\n      var x = ev.clientX - svgBox.left;\n      if (x < scale.left || x > scale.right) {\n        line.hide();\n        tip.hide();\n        return;\n      }\n      // マウス位置を最寄りの日数へ丸め、ガント左端からの日数として日付へ変換する。\n      var days = Math.max(0, Math.min(period, Math.round((x - scale.left) / scale.dayWidth)));\n      var snapX = scale.left + (days * scale.dayWidth);\n      var date = addDays(start, days);\n      line.css({ left: (svgBox.left - bodyBox.left + snapX) + 'px', display: 'block' });\n      tip.text(date).css({ left: (ev.clientX + 12) + 'px', top: (ev.clientY + 12) + 'px', display: 'block' });\n    });\n    body.on('mouseleave.' + SCRIPT_ID, function () {\n      line.hide();\n      tip.hide();\n    });\n  }\n\n  // 各バーに開始ハンドル・終了ハンドル・編集ボタンを SVG として追加する。\n  // 既存の色・寸法は変えず、操作可能領域だけを重ねている。\n  function addVisibleHandles() {\n    var g = document.getElementById('Gantt');\n    if (!g) return;\n    clearGeneratedHandles();\n    var selected = findMainBars();\n    Object.keys(selected).forEach(function (idText) {\n      var id = Number(idText);\n      var bar = selected[id].el;\n      var x = numericAttr(bar, 'x');\n      var y = numericAttr(bar, 'y');\n      var w = numericAttr(bar, 'width');\n      var h = numericAttr(bar, 'height');\n      if (x === null || y === null || w === null || h === null) return;\n      bar.setAttribute('data-codex-grippable', '1');\n      // レビュー観点: 再バインド時に同じ title が増殖しないよう、既存の title を再利用する。\n      var existingTitle = Array.prototype.slice.call(bar.childNodes).filter(function (node) {\n        return node.nodeName && node.nodeName.toLowerCase() === 'title';\n      })[0];\n      if (existingTitle) {\n        existingTitle.textContent = 'バー本体をドラッグ: 期間移動 / 左右端: 開始日・完了日変更 / 編集ボタンまたはダブルクリック: 編集';\n      } else {\n        appendTitle(bar, 'バー本体をドラッグ: 期間移動 / 左右端: 開始日・完了日変更 / 編集ボタンまたはダブルクリック: 編集');\n      }\n      // 短いバーに左右ハンドルを出すと本体ドラッグを阻害するため、一定幅以上のみ表示する。\n      if (w >= SHORT_BAR_HANDLE_MIN_WIDTH) {\n        g.appendChild(appendTitle(svgNode('rect', {\n          x: x - 3, y: y + 2, width: 7, height: Math.max(8, h - 4), rx: 2,\n          fill: '#fff', stroke: '#0b74de', 'stroke-width': 1.5,\n          'data-id': id, 'data-codex-handle': 'start'\n        }), '開始日を変更'));\n        g.appendChild(appendTitle(svgNode('rect', {\n          x: x + w - 4, y: y + 2, width: 7, height: Math.max(8, h - 4), rx: 2,\n          fill: '#fff', stroke: '#0b74de', 'stroke-width': 1.5,\n          'data-id': id, 'data-codex-handle': 'end'\n        }), '完了日を変更'));\n      }\n      g.appendChild(appendTitle(svgNode('rect', {\n        x: Math.max(0, x - 24), y: y + Math.max(0, (h / 2) - 8), width: 18, height: 16, rx: 3,\n        fill: '#0f766e', stroke: '#0f766e', 'stroke-width': 1.4,\n        'data-id': id, 'data-codex-edit': '1'\n      }), '編集'));\n      g.appendChild(svgNode('text', {\n        x: Math.max(0, x - 15), y: y + (h / 2) + 4, 'text-anchor': 'middle',\n        fill: '#fff', 'font-size': '13', 'font-weight': '700',\n        'data-id': id, 'data-codex-edit-icon': '1', 'pointer-events': 'none'\n      })).textContent = '✎';\n    });\n  }\n\n  // MARK: Pleasanter 標準再描画への追従\n\n  // ガント DOM の監視を停止する。bindGantt() 中は自分の DOM 追加で監視が発火しないよう一度止める。\n  function stopGanttObserver() {\n    if (ganttObserver) {\n      ganttObserver.disconnect();\n      ganttObserver = null;\n    }\n  }\n\n  // ガント補助 UI の再バインドをデバウンスする。\n  // AJAX・リサイズ・DOM差し替えが連続しても bindGantt() を必要以上に呼ばない。\n  function scheduleBindGantt() {\n    if (isBindingGantt) return;\n    if (ganttRefreshTimer) clearTimeout(ganttRefreshTimer);\n    ganttRefreshTimer = window.setTimeout(function () {\n      ganttRefreshTimer = null;\n      bindGantt();\n    }, REDRAW_DEBOUNCE_MS);\n  }\n\n  // Pleasanter 標準ガントが DOM を差し替えたら補助 UI を張り直す。\n  // 自分が追加した補助要素の増減は監視対象から除外する。\n  function observeGanttChanges() {\n    stopGanttObserver();\n    var body = document.getElementById('GanttBody');\n    if (!body || typeof MutationObserver !== 'function') return;\n    ganttObserver = new MutationObserver(function (mutations) {\n      if (isBindingGantt) return;\n      var shouldRefresh = mutations.some(function (mutation) {\n        var nodes = Array.prototype.slice.call(mutation.addedNodes || []).concat(Array.prototype.slice.call(mutation.removedNodes || []));\n        return nodes.some(function (node) {\n          if (!node || node.nodeType !== 1) return false;\n          if (node.getAttribute && (\n            node.getAttribute('data-codex-handle') ||\n            node.getAttribute('data-codex-edit') ||\n            node.getAttribute('data-codex-edit-text') ||\n            node.getAttribute('data-codex-month-line') ||\n            node.getAttribute('data-codex-month-label') ||\n            node.id === SCRIPT_ID + '-drag-line'\n          )) return false;\n          return true;\n        });\n      });\n      if (shouldRefresh) scheduleBindGantt();\n    });\n    ganttObserver.observe(body, { childList: true, subtree: true });\n  }\n\n  // Pleasanter 標準の redraw 契機に追従するイベントを一度だけ登録する。\n  // ajaxComplete、画面リサイズ、表示切替・左右移動コマンドを拾う。\n  function bindStandardRedrawEvents() {\n    if (document.body.dataset.codexGanttRedrawBound) return;\n    document.body.dataset.codexGanttRedrawBound = '1';\n    $(document).ajaxComplete(function () {\n      scheduleBindGantt();\n    });\n    $(window).on('resize.' + SCRIPT_ID, function () {\n      scheduleBindGantt();\n    });\n    $(document).on('click.' + SCRIPT_ID, '#ViewModeContainer button,#ViewModeContainer a,#GanttCommands button,#GanttCommands a,.command-left,.command-right', function () {\n      window.setTimeout(scheduleBindGantt, 250);\n    });\n  }\n\n  // MARK: ガント初期化とドラッグ操作本体\n\n  // ガント DOM に補助 UI とイベントを張る中心処理。\n  // Pleasanter の再描画後にも繰り返し呼ばれるため、各バインドは dataset で多重登録を避ける。\n  function bindGantt() {\n    stopGanttObserver();\n    isBindingGantt = true;\n\n    try {\n      // 固定 UI と標準 redraw 追従イベントを先に用意する。\n      ensureDragHelpers();\n      ensureEditModal();\n      bindStandardRedrawEvents();\n\n      // #GanttJson を id で引ける形にして、SVG data-id と日付データを結び付ける。\n      var data = rows();\n      var byId = {};\n      data.forEach(function (row) { byId[row.Id] = row; });\n      var svg = document.getElementById('Gantt');\n      if (!svg || !data.length) return;\n\n      // 日付保存計算に必要な期間・座標系を検証する。\n      // ここで失敗した場合、ドラッグ保存イベントは登録しない。\n      var period;\n      var scale;\n      try {\n        period = ganttPeriod();\n        scale = standardScale(period);\n      } catch (e) {\n        showMessage('alert-error', e.message);\n        return;\n      }\n      var width = Math.max(scale.right, scale.width);\n      // レビュー観点: standardScale() で検証済みの日幅をそのまま使う。1px 未満を 1px に丸めると保存日付がずれる。\n      var dayWidth = scale.dayWidth;\n      var bodyBox = $('#GanttBody').get(0).getBoundingClientRect();\n      var selected = findMainBars();\n      // 既存補助 UI を作り直し、標準ガントの最新 DOM 位置に合わせる。\n      ensureMonthGuide();\n      bindHoverDateGuide();\n      addVisibleHandles();\n\n      // SVG 上の編集ボタンはクリックで iframe 編集モーダルを開く。\n      $('#Gantt [data-codex-edit]').each(function () {\n      var id = Number(this.getAttribute('data-id'));\n      if (!id || this.dataset.codexEditBound) return;\n      this.dataset.codexEditBound = '1';\n      this.addEventListener('click', function (ev) {\n        ev.preventDefault();\n        ev.stopPropagation();\n        openEditModal(id);\n      });\n    });\n\n      // data-id を持つガント要素へ、ダブルクリック編集・クリック抑止・ドラッグ操作を付与する。\n      $('#Gantt [data-id]').not('[data-codex-edit-icon]').each(function () {\n      var el = this;\n      var id = Number(el.getAttribute('data-id'));\n      if (!id || !byId[id] || el.dataset.codexBound) return;\n      el.dataset.codexBound = '1';\n\n      el.addEventListener('dblclick', function (ev) {\n        ev.preventDefault();\n        ev.stopPropagation();\n        openEditModal(id);\n      });\n\n      // Pleasanter 標準のクリック挙動と競合しないよう、バークリックはここで止める。\n      // 編集ボタン自体は専用ハンドラを使うため除外する。\n      el.addEventListener('click', function (ev) {\n        if (el.getAttribute('data-codex-edit')) return;\n        ev.preventDefault();\n        ev.stopPropagation();\n        if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();\n      }, true);\n\n      el.addEventListener('mousedown', function (ev) {\n        if (ev.button !== 0 || el.getAttribute('data-codex-edit')) return;\n        ev.preventDefault();\n        ev.stopPropagation();\n\n        var handleMode = el.getAttribute('data-codex-handle');\n        var mode = handleMode || 'move';\n        var modeText = mode === 'move' ? '期間移動' : (mode === 'start' ? '開始日変更' : '完了日変更');\n        var startX = ev.clientX;\n        var original = byId[id];\n        var line = $('#' + SCRIPT_ID + '-drag-line');\n        var tip = $('#' + SCRIPT_ID + '-drag-tip');\n        var moving = previewElements(id);\n        var appliedPreviewDx = 0;\n\n        el.style.cursor = 'grabbing';\n\n        // ドラッグ日数から保存予定の StartTime / CompletionTime を計算する。\n        // move は両端を同じだけ移動、start/end は片側だけを変更する。\n        function calc(days) {\n          var start = original.StartTime;\n          var completion = original.DisplayCompletionTime || original.CompletionTime;\n          if (mode === 'move') {\n            start = addDays(start, days);\n            completion = addDays(completion, days);\n          } else if (mode === 'start') {\n            start = addDays(start, days);\n          } else {\n            completion = addDays(completion, days);\n          }\n          return { StartTime: start, CompletionTime: completion };\n        }\n\n        // SVG 上のプレビュー位置を差分適用する。\n        // 累積誤差を避けるため、前回適用済み dx との差分だけ動かす。\n        function setPreview(dx) {\n          var delta = dx - appliedPreviewDx;\n          if (!delta) return;\n          moving.forEach(function (node) { resizeElement(node, delta, mode); });\n          appliedPreviewDx = dx;\n        }\n\n        // マウス位置を日幅へスナップし、縦線・ツールチップ・SVGプレビューを更新する。\n        function render(moveEv) {\n          var rawDx = moveEv.clientX - startX;\n          var days = Math.round(rawDx / dayWidth);\n          var snapDx = days * dayWidth;\n          var next = calc(days);\n          var lineX = Math.max(0, Math.min(bodyBox.width, (startX - bodyBox.left) + snapDx));\n          line.css({ left: lineX + 'px', display: 'block' });\n          tip.text(modeText + '\\n開始: ' + next.StartTime + '\\n完了: ' + next.CompletionTime)\n             .css({ left: (moveEv.clientX + 12) + 'px', top: (moveEv.clientY + 12) + 'px', whiteSpace: 'pre', display: 'block' });\n          setPreview(snapDx);\n        }\n\n        function move(moveEv) { render(moveEv); }\n        // mouseup でプレビューを確定し、日付検証後に API 保存する。\n        // 保存失敗時はプレビューだけ元に戻し、データは変更しない。\n        function up(upEv) {\n          document.removeEventListener('mousemove', move);\n          document.removeEventListener('mouseup', up);\n          el.style.cursor = '';\n          line.hide();\n          tip.hide();\n\n          var days = Math.round((upEv.clientX - startX) / dayWidth);\n          var snapDx = days * dayWidth;\n          setPreview(snapDx);\n          if (!days) {\n            setPreview(0);\n            return;\n          }\n\n          var next = calc(days);\n          try {\n            // 開始日が完了日を超える保存は Pleasanter へ送らず、この場で止める。\n            if (parseDate(next.StartTime) > parseDate(next.CompletionTime)) {\n              setPreview(0);\n              showMessage('alert-error', '開始日が完了日を超える変更はできません。');\n              return;\n            }\n          } catch (e) {\n            setPreview(0);\n            showMessage('alert-error', e.message);\n            return;\n          }\n\n          apiUpdateRecord(id, next, {\n            done: function () {\n              // API 保存に成功した時点で、手元の JSON とメモリ上の行データも同じ日付へ揃える。\n              original.StartTime = next.StartTime;\n              original.CompletionTime = next.CompletionTime;\n              original.DisplayCompletionTime = next.CompletionTime;\n              try {\n                updateGanttJsonRecord(id, next);\n              } catch (e) {\n                showMessage('alert-error', e.message);\n                return;\n              }\n              window.setTimeout(scheduleBindGantt, DRAG_SAVE_REBIND_MS);\n            },\n            fail: function () {\n              // API 失敗時は画面上の一時プレビューを元の位置へ戻す。\n              setPreview(0);\n            }\n          });\n        }\n\n        render(ev);\n        document.addEventListener('mousemove', move);\n        document.addEventListener('mouseup', up);\n      });\n      });\n    } finally {\n      // 途中 return や例外があっても監視状態は必ず戻す。\n      isBindingGantt = false;\n      window.setTimeout(observeGanttChanges, 0);\n    }\n  }\n\n  // MARK: Pleasanter イベントへの接続\n\n  // 既存の on_gantt_load を壊さず後続で bindGantt() を実行する。\n  var original = $p.events.on_gantt_load;\n  $p.events.on_gantt_load = function () {\n    if (typeof original === 'function') original.apply(this, arguments);\n    setTimeout(bindGantt, 0);\n  };\n  $(bindGantt);\n}());\n",
-            "Id": 1
-          }
-        ],
         "NoDisplayIfReadOnly": false,
         "NotInheritPermissionsWhenCreatingSite": false
       },
@@ -311,7 +230,88 @@
           {
             "Title": "案件別ガントD&Dポップアップ編集",
             "Gantt": true,
-            "Body": "(function () {\n  'use strict';\n  /*\n   * ガントUX拡張\n   * 公開場所：https://github.com/aToy0m0/pleasanter-my-script\n   *\n   * コピー利用時の注意:\n   * - このクライアントスクリプトは、ガントチャートを有効にした別サイトへコピーして使う想定です。\n   * - このスクリプト内には SiteId、親 SiteId、API キー、特定テーブルの参照 ID は固定していません。\n   * - コピー先サイトには Pleasanter 標準のガント DOM が必要です:\n   *   #Gantt、#GanttBody、#GanttJson、#GanttMinDate、#GanttPeriod。\n   * - レコード側には StartTime / CompletionTime が必要です。\n   * - 編集は標準の /items/{IssueId} を iframe で開きます。\n   *   URL 形式が異なる環境だけ EDIT_PATH_PREFIX を変更してください。\n   * - 非常に短いバーでも開始/終了ハンドルを表示したい場合は SHORT_BAR_HANDLE_MIN_WIDTH を小さくしてください。\n   * - 成功メッセージの表示時間や、ドラッグ保存後の補助 UI 再生成タイミングを変える場合は、\n   *   SUCCESS_MESSAGE_VISIBLE_MS と DRAG_SAVE_REBIND_MS を変更してください。\n   */\n\n  // MARK: 設定値と共有状態\n\n  // 生成する DOM / CSS / イベント名前空間の衝突を避けるための接頭辞。\n  var SCRIPT_ID = 'codex-gantt-ux';\n  // 日付差分を「日」単位へ変換するための固定値。タイムゾーンをまたぐ時刻は扱わず、日付だけを扱う。\n  var DAY_MS = 86400000;\n  // 編集モーダルの iframe が開く Pleasanter 標準のレコード編集 URL。\n  var EDIT_PATH_PREFIX = '/items/';\n  // API 更新成功メッセージを短時間で消すための表示時間。\n  var SUCCESS_MESSAGE_VISIBLE_MS = 1000;\n  // ドラッグ保存後、Pleasanter 標準 DOM の再描画が落ち着いてから補助 UI を張り直す待ち時間。\n  var DRAG_SAVE_REBIND_MS = 80;\n  // 幅が短すぎるバーには左右ハンドルを出さず、バー本体の操作性を優先する。\n  var SHORT_BAR_HANDLE_MIN_WIDTH = 16;\n  // iframe 内保存後の成功メッセージ検知ポーリング間隔。\n  var IFRAME_SAVE_POLL_INTERVAL_MS = 500;\n  // iframe の保存完了を待つ最大回数。無限ポーリングを避ける。\n  var IFRAME_SAVE_POLL_MAX_TRIES = 30;\n  // ガント再描画イベントが連続した場合に bindGantt() をまとめる待ち時間。\n  var REDRAW_DEBOUNCE_MS = 80;\n  // iframe 内で保存系操作が押されたあとだけ、自動クローズ判定を有効にする。\n  var pendingIframeSave = false;\n  // iframe 保存完了検知用 setInterval のハンドル。\n  var iframeSavePollTimer = null;\n  // ガント補助 UI の再バインドを遅延実行する setTimeout のハンドル。\n  var ganttRefreshTimer = null;\n  // Pleasanter 標準ガント DOM の差し替えを監視する MutationObserver。\n  var ganttObserver = null;\n  // 自分自身の補助 UI 追加で MutationObserver が再帰的に反応しないようにするフラグ。\n  var isBindingGantt = false;\n\n  // MARK: メッセージ表示と日付ユーティリティ\n\n  // Pleasanter 標準の #Message 領域へ結果を表示する。\n  // 成功メッセージはドラッグ操作の邪魔にならないよう短時間で消す。\n  function showMessage(css, text) {\n    if (css === 'alert-success') {\n      $('#Message .body.alert-success').parent().remove();\n    }\n    $p.setMessage('#Message', JSON.stringify({ Css: css, Text: text }));\n    if (css === 'alert-success') {\n      window.setTimeout(function () {\n        $('#Message .body.alert-success').parent().remove();\n      }, SUCCESS_MESSAGE_VISIBLE_MS);\n    }\n  }\n\n  // Pleasanter の日付文字列を Date に変換する。\n  // 保存値へ使うため、形式不正や存在しない日付はここで止める。\n  function parseDate(value) {\n    if (value instanceof Date) return new Date(value.getFullYear(), value.getMonth(), value.getDate());\n    var text = String(value || '').slice(0, 10).replace(/-/g, '/');\n    var parts = text.split('/').map(Number);\n    if (parts.length !== 3 || parts.some(function (part) { return !isFinite(part); })) {\n      throw new Error('日付形式が不正です: ' + value);\n    }\n    var date = new Date(parts[0], parts[1] - 1, parts[2]);\n    // レビュー観点: JS Date は 2026/02/31 を 2026/03/03 のように補正するため、保存前に実在日付だけを許可する。\n    if (\n      date.getFullYear() !== parts[0] ||\n      date.getMonth() !== parts[1] - 1 ||\n      date.getDate() !== parts[2]\n    ) {\n      throw new Error('存在しない日付です: ' + value);\n    }\n    return date;\n  }\n\n  // Date を Pleasanter の日付入力で扱いやすい yyyy/MM/dd 形式へ戻す。\n  function formatDate(date) {\n    var y = date.getFullYear();\n    var m = String(date.getMonth() + 1).padStart(2, '0');\n    var d = String(date.getDate()).padStart(2, '0');\n    return y + '/' + m + '/' + d;\n  }\n\n  // yyyy/MM/dd 文字列に日数差分を加算し、同じ形式で返す。\n  function addDays(value, days) {\n    var date = parseDate(value);\n    date.setDate(date.getDate() + days);\n    return formatDate(date);\n  }\n\n  // 2つの日付文字列の差分日数を返す。\n  // 現状では未使用だが、期間表示や検証を戻す場合のため残している。\n  function daysBetween(start, end) {\n    return Math.round((parseDate(end).getTime() - parseDate(start).getTime()) / DAY_MS);\n  }\n\n  // 月単位のガイドを扱うための補助。現状の月ガイド表示は無効化されている。\n  function addMonths(date, months) {\n    return new Date(date.getFullYear(), date.getMonth() + months, 1);\n  }\n\n  // 月ガイド表示用のラベル生成。現状の月ガイド表示は無効化されている。\n  function monthLabel(date) {\n    return date.getFullYear() + '年' + (date.getMonth() + 1) + '月';\n  }\n\n  // MARK: ガントデータ読み書きと API 更新\n\n  // Pleasanter 標準が埋め込む #GanttJson から、実レコード行だけを取り出す。\n  // JSON 破損時は画面へ失敗を出し、以降のバインド処理を空配列で止める。\n  function rows() {\n    try {\n      return JSON.parse($('#GanttJson').val() || '[]').filter(function (row) { return row.Id > 0; });\n    } catch (e) {\n      showMessage('alert-error', 'ガントデータの読み取りに失敗しました: ' + e.message);\n      return [];\n    }\n  }\n\n  // API 保存後に画面内の #GanttJson も更新し、直後の再バインドが古い日付を読まないようにする。\n  function updateGanttJsonRecord(id, next) {\n    var field = $('#GanttJson');\n    if (!field.length) return;\n    var data;\n    try {\n      data = JSON.parse(field.val() || '[]');\n    } catch (e) {\n      throw new Error('保存後のガントデータ更新に失敗しました: ' + e.message);\n    }\n    var found = false;\n    data.forEach(function (row) {\n      if (Number(row.Id) !== Number(id)) return;\n      row.StartTime = next.StartTime;\n      row.CompletionTime = next.CompletionTime;\n      row.DisplayCompletionTime = next.CompletionTime;\n      found = true;\n    });\n    if (!found) {\n      throw new Error('保存後のガントデータ更新対象が見つかりません: ' + id);\n    }\n    field.val(JSON.stringify(data));\n  }\n\n  // Pleasanter のクライアント API でレコード日付を更新する。\n  // 失敗時はフォールバック保存をせず、API 応答をそのままエラー表示する。\n  function apiUpdateRecord(id, data, callbacks) {\n    var payload = $.extend({ ApiVersion: 1.1 }, data);\n    $p.apiUpdate({\n      id: id,\n      data: payload,\n      done: function () {\n        showMessage('alert-success', 'タスクを更新しました。');\n        if (callbacks && typeof callbacks.done === 'function') callbacks.done();\n      },\n      fail: function (res) {\n        showMessage('alert-error', 'タスク更新に失敗しました: ' + JSON.stringify(res));\n        if (callbacks && typeof callbacks.fail === 'function') callbacks.fail(res);\n      }\n    });\n  }\n\n  // MARK: 補助 UI の CSS と固定 DOM\n\n  // ドラッグ線、ホバー日付、編集モーダルなど、このスクリプトが追加する UI の CSS を一度だけ注入する。\n  function ensureStyle() {\n    if ($('#' + SCRIPT_ID + '-style').length) return;\n    $('<style/>', { id: SCRIPT_ID + '-style', text: [\n      '.' + SCRIPT_ID + '-drag-line{position:absolute;top:0;bottom:0;width:3px;background:#2563eb;border-left:1px dashed #fff;border-right:1px dashed #fff;z-index:12;pointer-events:none;display:none;}',\n      '.' + SCRIPT_ID + '-drag-label{position:absolute;top:6px;transform:translateX(8px);background:#2563eb;color:#fff;border-radius:3px;padding:2px 6px;font-size:11px;line-height:1.3;white-space:nowrap;}',\n      '.' + SCRIPT_ID + '-drag-tip{position:fixed;z-index:10000;background:#1f2937;color:#fff;border-radius:4px;padding:7px 9px;font-size:12px;line-height:1.45;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none;display:none;}',\n      '.' + SCRIPT_ID + '-hover-line{position:absolute;top:0;bottom:0;width:2px;background:#0f766e;z-index:11;pointer-events:none;display:none;}',\n      '.' + SCRIPT_ID + '-hover-tip{position:fixed;z-index:10000;background:#0f766e;color:#fff;border-radius:4px;padding:5px 7px;font-size:12px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.22);pointer-events:none;display:none;white-space:nowrap;}',\n      '#Gantt [data-codex-grippable=\"1\"]{stroke:#0b74de;stroke-width:1.5px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25));cursor:grab;}',\n      '#Gantt text[data-id]{cursor:grab;}',\n      '#Gantt [data-codex-handle]{cursor:ew-resize;}',\n      '#Gantt [data-codex-edit]{cursor:pointer;}',\n      '#' + SCRIPT_ID + '-modal{display:none;position:fixed;inset:5vh 5vw;z-index:10001;background:#fff;border:1px solid #9aa4b2;box-shadow:0 8px 28px rgba(0,0,0,.32);}',\n      '#' + SCRIPT_ID + '-modal-head{height:42px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #d5dbe1;background:#f8f9fa;font-weight:600;}',\n      '#' + SCRIPT_ID + '-modal iframe{width:100%;height:calc(100% - 43px);border:0;}',\n      '#' + SCRIPT_ID + '-modal-close{min-width:72px;}',\n      '#' + SCRIPT_ID + '-backdrop{display:none;position:fixed;inset:0;z-index:10000;background:rgba(17,24,39,.35);}'\n    ].join('\\n') }).appendTo('head');\n  }\n\n  // ドラッグ中の縦線・ツールチップと、空白ホバー時の日付ガイドを一度だけ配置する。\n  function ensureDragHelpers() {\n    ensureStyle();\n    if (!$('#' + SCRIPT_ID + '-drag-line').length) {\n      var line = $('<div/>', { id: SCRIPT_ID + '-drag-line', class: SCRIPT_ID + '-drag-line' });\n      line.append($('<div/>', { class: SCRIPT_ID + '-drag-label', text: '変更先' }));\n      $('#GanttBody').css('position', 'relative').append(line);\n    }\n    if (!$('#' + SCRIPT_ID + '-drag-tip').length) {\n      $('body').append($('<div/>', { id: SCRIPT_ID + '-drag-tip', class: SCRIPT_ID + '-drag-tip' }));\n    }\n    if (!$('#' + SCRIPT_ID + '-hover-line').length) {\n      $('#GanttBody').append($('<div/>', { id: SCRIPT_ID + '-hover-line', class: SCRIPT_ID + '-hover-line' }));\n    }\n    if (!$('#' + SCRIPT_ID + '-hover-tip').length) {\n      $('body').append($('<div/>', { id: SCRIPT_ID + '-hover-tip', class: SCRIPT_ID + '-hover-tip' }));\n    }\n  }\n\n  // 編集用 iframe モーダルを一度だけ生成する。\n  // iframe 内の load イベントで保存完了検知を仕込む。\n  function ensureEditModal() {\n    ensureStyle();\n    if ($('#' + SCRIPT_ID + '-modal').length) return;\n    $('body').append($('<div/>', { id: SCRIPT_ID + '-backdrop' }));\n    var modal = $('<div/>', { id: SCRIPT_ID + '-modal' });\n    var head = $('<div/>', { id: SCRIPT_ID + '-modal-head' });\n    head.append($('<span/>', { text: 'タスク編集' }));\n    head.append($('<button/>', {\n      id: SCRIPT_ID + '-modal-close',\n      type: 'button',\n      class: 'button button-icon',\n      text: '閉じる'\n    }).on('click', closeEditModal));\n    modal.append(head);\n    modal.append($('<iframe/>', { id: SCRIPT_ID + '-iframe', title: 'タスク編集' }).on('load', handleIframeLoad));\n    $('body').append(modal);\n  }\n\n  // MARK: iframe 編集モーダルと保存完了検知\n\n  // 対象レコードの標準編集画面を iframe で開く。\n  // 新しい編集開始時は、前回の保存待ち状態とポーリングを必ず破棄する。\n  function openEditModal(id) {\n    ensureEditModal();\n    pendingIframeSave = false;\n    stopIframeSavePoll();\n    $('#' + SCRIPT_ID + '-iframe').attr('src', EDIT_PATH_PREFIX + id);\n    $('#' + SCRIPT_ID + '-backdrop').show();\n    $('#' + SCRIPT_ID + '-modal').show();\n  }\n\n  // 編集モーダルを閉じる。\n  // 既存挙動維持のため、保存有無にかかわらずページ全体を再読み込みする。\n  function closeEditModal() {\n    stopIframeSavePoll();\n    $('#' + SCRIPT_ID + '-modal').hide();\n    $('#' + SCRIPT_ID + '-backdrop').hide();\n    $('#' + SCRIPT_ID + '-iframe').attr('src', 'about:blank');\n    window.location.reload();\n  }\n\n  // iframe 保存完了検知のポーリングを停止する。\n  // モーダルを閉じる時と、成功検知または最大試行到達時に呼ぶ。\n  function stopIframeSavePoll() {\n    if (iframeSavePollTimer) {\n      clearInterval(iframeSavePollTimer);\n      iframeSavePollTimer = null;\n    }\n  }\n\n  // iframe 内でクリックされた要素が保存・更新系の操作かを文字列で判定する。\n  // Pleasanter の環境差を吸収するため、表示文字・value・id・name を見る。\n  function isSaveControl(target) {\n    var control = target && target.closest ? target.closest('button,input[type=\"button\"],input[type=\"submit\"],a') : null;\n    if (!control) return false;\n    var text = String(control.textContent || control.value || control.id || control.name || '');\n    return /保存|更新|作成|Update|Create|Save/i.test(text);\n  }\n\n  // iframe 内のメッセージ文面から保存成功を推定する。\n  // エラー系の文言がある場合は成功扱いにしない。\n  function iframeHasSaveSuccess(doc) {\n    var text = doc && doc.body ? doc.body.innerText || '' : '';\n    if (/失敗|エラー|不正|入力してください|必須|確認してください/.test(text)) return false;\n    return /更新しました|保存しました|作成しました|完了しました/.test(text);\n  }\n\n  // 保存ボタン押下後の iframe を確認し、成功メッセージを見つけたら閉じて再読み込みする。\n  // クロスオリジン等で iframe に触れない場合は自動検知を諦め、失敗を明示する。\n  function maybeCloseAfterIframeSave() {\n    var iframe = document.getElementById(SCRIPT_ID + '-iframe');\n    if (!pendingIframeSave || !iframe || iframe.getAttribute('src') === 'about:blank') return false;\n    var doc;\n    try {\n      doc = iframe.contentDocument || iframe.contentWindow.document;\n    } catch (e) {\n      showMessage('alert-error', '編集 iframe の内容にアクセスできないため、保存完了を自動検知できません: ' + e.message);\n      stopIframeSavePoll();\n      return false;\n    }\n    if (iframeHasSaveSuccess(doc)) {\n      pendingIframeSave = false;\n      stopIframeSavePoll();\n      $('#' + SCRIPT_ID + '-modal').hide();\n      $('#' + SCRIPT_ID + '-backdrop').hide();\n      $('#' + SCRIPT_ID + '-iframe').attr('src', 'about:blank');\n      window.location.reload();\n      return true;\n    }\n    return false;\n  }\n\n  // iframe の保存成功を一定間隔で監視する。\n  // 最大回数を超えた場合は黙って監視だけ止め、画面上の編集状態は残す。\n  function startIframeSavePoll() {\n    stopIframeSavePoll();\n    var tries = 0;\n    iframeSavePollTimer = setInterval(function () {\n      tries += 1;\n      if (maybeCloseAfterIframeSave() || tries >= IFRAME_SAVE_POLL_MAX_TRIES) stopIframeSavePoll();\n    }, IFRAME_SAVE_POLL_INTERVAL_MS);\n  }\n\n  // iframe 読み込み完了時に、保存系クリックと submit を監視する。\n  // 同じ iframe body に複数回リスナーを付けないよう dataset でガードする。\n  function handleIframeLoad() {\n    var iframe = document.getElementById(SCRIPT_ID + '-iframe');\n    if (!iframe || iframe.getAttribute('src') === 'about:blank') return;\n    var doc;\n    try {\n      doc = iframe.contentDocument || iframe.contentWindow.document;\n    } catch (e) {\n      showMessage('alert-error', '編集 iframe の内容にアクセスできないため、保存完了を自動検知できません: ' + e.message);\n      return;\n    }\n    if (!doc || !doc.body) return;\n    if (!doc.body.dataset.codexSaveWatcher) {\n      doc.body.dataset.codexSaveWatcher = '1';\n      doc.addEventListener('click', function (ev) {\n        if (isSaveControl(ev.target)) {\n          pendingIframeSave = true;\n          startIframeSavePoll();\n        }\n      }, true);\n      doc.addEventListener('submit', function () {\n        pendingIframeSave = true;\n        startIframeSavePoll();\n      }, true);\n    }\n    maybeCloseAfterIframeSave();\n  }\n\n  // MARK: SVG 操作とガント座標計算\n\n  // SVG 名前空間でノードを生成し、指定属性をまとめて付与する。\n  function svgNode(name, attrs) {\n    var node = document.createElementNS('http://www.w3.org/2000/svg', name);\n    Object.keys(attrs).forEach(function (key) { node.setAttribute(key, attrs[key]); });\n    return node;\n  }\n\n  // SVG 要素へ title を追加し、ブラウザ標準ツールチップで操作説明を出す。\n  function appendTitle(node, text) {\n    var title = svgNode('title', {});\n    title.textContent = text;\n    node.appendChild(title);\n    return node;\n  }\n\n  // SVG 属性を数値として読む。存在しない・数値でない属性は null にして呼び出し側で無視する。\n  function numericAttr(el, attr) {\n    var value = parseFloat(el.getAttribute(attr) || '');\n    return isFinite(value) ? value : null;\n  }\n\n  // Pleasanter 標準ガントの縦グリッド path から x 座標を取り出す。\n  // 想定外の path 形式は null を返し、標準スケール計算側で明示的に失敗させる。\n  function parseVerticalGridX(path) {\n    var d = path.getAttribute('d') || '';\n    var match = d.match(/^M(-?\\d+(?:\\.\\d+)?),10L\\1,/);\n    return match ? Number(match[1]) : null;\n  }\n\n  // #GanttPeriod から表示期間の日数を取得する。\n  // 日付保存計算に直結する値なので、取れない場合は推定せず例外にする。\n  function ganttPeriod() {\n    var raw = $('#GanttPeriod').text() || $('#GanttPeriod').val();\n    var period = Number(raw);\n    // レビュー観点: 期間が取れない状態でドラッグ日数を推定すると、誤った日付を保存するため明示的に止める。\n    if (!isFinite(period) || period <= 0) {\n      throw new Error('ガント期間が取得できません: ' + raw);\n    }\n    return period;\n  }\n\n  // SVG の縦グリッド座標から、ガント左端・右端・1日あたり幅を算出する。\n  // DOM 仕様変更で座標が取れない場合は、見た目上の幅で代用せず処理を止める。\n  function standardScale(period) {\n    var xs = $('#Gantt path').toArray()\n      .map(parseVerticalGridX)\n      .filter(function (x) { return x !== null && isFinite(x); })\n      .sort(function (a, b) { return a - b; });\n    // レビュー観点: グリッド座標が取れない場合の幅フォールバックは禁止。日付保存に直結するため失敗を表示する。\n    if (xs.length < 2) {\n      throw new Error('ガントの縦グリッド座標が取得できないため、日付計算を中止しました。');\n    }\n    var left = xs[0];\n    var right = xs[xs.length - 1];\n    var width = right - left;\n    if (!isFinite(width) || width <= 0) {\n      throw new Error('ガントの縦グリッド幅が不正なため、日付計算を中止しました。');\n    }\n    var dayWidth = width / period;\n    if (!isFinite(dayWidth) || dayWidth <= 0) {\n      throw new Error('ガントの日幅が不正なため、日付計算を中止しました。');\n    }\n    return {\n      left: left,\n      right: right,\n      width: width,\n      dayWidth: dayWidth\n    };\n  }\n\n  // ガント表示の基準日を Pleasanter 標準 hidden/input から読む。\n  // 環境差に備えて #GanttMinDate を優先し、なければ #GanttStartDate を使う。\n  function chartStartDate() {\n    var value = $('#GanttMinDate').val() || $('#GanttStartDate').val();\n    return value ? parseDate(value) : null;\n  }\n\n  // SVG 要素を x 方向へ平行移動する。\n  // rect/text/line/circle 系属性と polyline/polygon の points を対象にする。\n  function moveElement(el, dx) {\n    ['x', 'x1', 'x2', 'cx'].forEach(function (attr) {\n      var value = numericAttr(el, attr);\n      if (value !== null) el.setAttribute(attr, String(value + dx));\n    });\n    var points = el.getAttribute('points');\n    if (points) {\n      el.setAttribute('points', points.replace(/(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)/g, function (_, x, y) {\n        return (Number(x) + dx) + ',' + y;\n      }));\n    }\n  }\n\n  // 各レコードのメインバーを探す。\n  // 同じ data-id の rect が複数あるため、幅が最大の rect を操作対象として選ぶ。\n  function findMainBars() {\n    var selected = {};\n    $('#Gantt rect[data-id]').not('[data-codex-handle],[data-codex-edit]').each(function () {\n      var id = Number(this.getAttribute('data-id'));\n      var w = numericAttr(this, 'width') || 0;\n      var h = numericAttr(this, 'height') || 0;\n      if (!id || w < 1 || h < 6) return;\n      if (!selected[id] || w > selected[id].w) selected[id] = { el: this, w: w, h: h };\n    });\n    return selected;\n  }\n\n  // ドラッグプレビューで同時に動かす、同じ data-id の SVG 要素一式を返す。\n  function previewElements(id) {\n    return $('#Gantt [data-id=\"' + id + '\"]').toArray();\n  }\n\n  // ドラッグモードに応じて SVG 要素の見た目だけを移動・伸縮する。\n  // API 保存前のプレビュー用であり、実データはここでは変更しない。\n  function resizeElement(el, dx, mode) {\n    var handle = el.getAttribute('data-codex-handle');\n    var isEdit = el.getAttribute('data-codex-edit') || el.getAttribute('data-codex-edit-icon');\n    var isGenerated = handle || isEdit;\n    var tag = el.tagName.toLowerCase();\n\n    if (mode === 'move') {\n      moveElement(el, dx);\n      return;\n    }\n    if (mode === 'start') {\n      if (handle === 'end') return;\n      if (isEdit || handle === 'start' || tag === 'text') {\n        moveElement(el, dx);\n        return;\n      }\n      if (!isGenerated && tag === 'rect') {\n        var x = numericAttr(el, 'x');\n        var width = numericAttr(el, 'width');\n        if (x !== null) el.setAttribute('x', String(x + dx));\n        if (width !== null) el.setAttribute('width', String(Math.max(1, width - dx)));\n      }\n      return;\n    }\n    if (mode === 'end') {\n      if (handle === 'end') {\n        moveElement(el, dx);\n        return;\n      }\n      if (!isGenerated && tag === 'rect') {\n        var endWidth = numericAttr(el, 'width');\n        if (endWidth !== null) el.setAttribute('width', String(Math.max(1, endWidth + dx)));\n      }\n    }\n  }\n\n  // MARK: ガント上の補助ハンドルとホバーガイド\n\n  // このスクリプトが生成した開始・終了ハンドルと編集ボタンだけを削除する。\n  // Pleasanter 標準のガント要素は消さない。\n  function clearGeneratedHandles() {\n    $('#Gantt [data-codex-handle], #Gantt [data-codex-edit], #Gantt [data-codex-edit-icon]').remove();\n  }\n\n  // 月ガイド系の生成物を削除する。\n  // 現状 ensureMonthGuide() はクリアのみで、月ガイドの再生成は行わない。\n  function clearMonthGuide() {\n    $('#Gantt [data-codex-month-line], #Gantt [data-codex-month-label]').remove();\n    $('#' + SCRIPT_ID + '-month-guide').remove();\n  }\n\n  // 月ガイド表示の入口。\n  // 旧実装の残骸を消すだけにして、既存の見た目を変えない。\n  function ensureMonthGuide() {\n    clearMonthGuide();\n  }\n\n  // ガント空白部分にマウスを置いた時、対応する日付を縦線とツールチップで表示する。\n  // バー上ではドラッグ操作と競合するため非表示にする。\n  function bindHoverDateGuide() {\n    var body = $('#GanttBody');\n    var svg = $('#Gantt');\n    var line = $('#' + SCRIPT_ID + '-hover-line');\n    var tip = $('#' + SCRIPT_ID + '-hover-tip');\n    if (!body.length || !svg.length || !line.length || !tip.length) return;\n    body.off('mousemove.' + SCRIPT_ID + ' mouseleave.' + SCRIPT_ID);\n    body.on('mousemove.' + SCRIPT_ID, function (ev) {\n      var period;\n      var scale;\n      var start;\n      try {\n        period = ganttPeriod();\n        scale = standardScale(period);\n        start = chartStartDate();\n      } catch (e) {\n        line.hide();\n        tip.hide();\n        // レビュー観点: mousemove で同じエラーを連発しない。初回だけ表示して、操作は止める。\n        if (!body.data(SCRIPT_ID + '-hover-error-shown')) {\n          body.data(SCRIPT_ID + '-hover-error-shown', '1');\n          showMessage('alert-error', e.message);\n        }\n        return;\n      }\n      if (!start) {\n        line.hide();\n        tip.hide();\n        return;\n      }\n      var target = ev.target;\n      if (target && target.closest && target.closest('[data-id]')) {\n        line.hide();\n        tip.hide();\n        return;\n      }\n      var svgBox = svg.get(0).getBoundingClientRect();\n      var bodyBox = body.get(0).getBoundingClientRect();\n      var x = ev.clientX - svgBox.left;\n      if (x < scale.left || x > scale.right) {\n        line.hide();\n        tip.hide();\n        return;\n      }\n      // マウス位置を最寄りの日数へ丸め、ガント左端からの日数として日付へ変換する。\n      var days = Math.max(0, Math.min(period, Math.round((x - scale.left) / scale.dayWidth)));\n      var snapX = scale.left + (days * scale.dayWidth);\n      var date = addDays(start, days);\n      line.css({ left: (svgBox.left - bodyBox.left + snapX) + 'px', display: 'block' });\n      tip.text(date).css({ left: (ev.clientX + 12) + 'px', top: (ev.clientY + 12) + 'px', display: 'block' });\n    });\n    body.on('mouseleave.' + SCRIPT_ID, function () {\n      line.hide();\n      tip.hide();\n    });\n  }\n\n  // 各バーに開始ハンドル・終了ハンドル・編集ボタンを SVG として追加する。\n  // 既存の色・寸法は変えず、操作可能領域だけを重ねている。\n  function addVisibleHandles() {\n    var g = document.getElementById('Gantt');\n    if (!g) return;\n    clearGeneratedHandles();\n    var selected = findMainBars();\n    Object.keys(selected).forEach(function (idText) {\n      var id = Number(idText);\n      var bar = selected[id].el;\n      var x = numericAttr(bar, 'x');\n      var y = numericAttr(bar, 'y');\n      var w = numericAttr(bar, 'width');\n      var h = numericAttr(bar, 'height');\n      if (x === null || y === null || w === null || h === null) return;\n      bar.setAttribute('data-codex-grippable', '1');\n      // レビュー観点: 再バインド時に同じ title が増殖しないよう、既存の title を再利用する。\n      var existingTitle = Array.prototype.slice.call(bar.childNodes).filter(function (node) {\n        return node.nodeName && node.nodeName.toLowerCase() === 'title';\n      })[0];\n      if (existingTitle) {\n        existingTitle.textContent = 'バー本体をドラッグ: 期間移動 / 左右端: 開始日・完了日変更 / 編集ボタンまたはダブルクリック: 編集';\n      } else {\n        appendTitle(bar, 'バー本体をドラッグ: 期間移動 / 左右端: 開始日・完了日変更 / 編集ボタンまたはダブルクリック: 編集');\n      }\n      // 短いバーに左右ハンドルを出すと本体ドラッグを阻害するため、一定幅以上のみ表示する。\n      if (w >= SHORT_BAR_HANDLE_MIN_WIDTH) {\n        g.appendChild(appendTitle(svgNode('rect', {\n          x: x - 3, y: y + 2, width: 7, height: Math.max(8, h - 4), rx: 2,\n          fill: '#fff', stroke: '#0b74de', 'stroke-width': 1.5,\n          'data-id': id, 'data-codex-handle': 'start'\n        }), '開始日を変更'));\n        g.appendChild(appendTitle(svgNode('rect', {\n          x: x + w - 4, y: y + 2, width: 7, height: Math.max(8, h - 4), rx: 2,\n          fill: '#fff', stroke: '#0b74de', 'stroke-width': 1.5,\n          'data-id': id, 'data-codex-handle': 'end'\n        }), '完了日を変更'));\n      }\n      g.appendChild(appendTitle(svgNode('rect', {\n        x: Math.max(0, x - 24), y: y + Math.max(0, (h / 2) - 8), width: 18, height: 16, rx: 3,\n        fill: '#0f766e', stroke: '#0f766e', 'stroke-width': 1.4,\n        'data-id': id, 'data-codex-edit': '1'\n      }), '編集'));\n      g.appendChild(svgNode('text', {\n        x: Math.max(0, x - 15), y: y + (h / 2) + 4, 'text-anchor': 'middle',\n        fill: '#fff', 'font-size': '13', 'font-weight': '700',\n        'data-id': id, 'data-codex-edit-icon': '1', 'pointer-events': 'none'\n      })).textContent = '✎';\n    });\n  }\n\n  // MARK: Pleasanter 標準再描画への追従\n\n  // ガント DOM の監視を停止する。bindGantt() 中は自分の DOM 追加で監視が発火しないよう一度止める。\n  function stopGanttObserver() {\n    if (ganttObserver) {\n      ganttObserver.disconnect();\n      ganttObserver = null;\n    }\n  }\n\n  // ガント補助 UI の再バインドをデバウンスする。\n  // AJAX・リサイズ・DOM差し替えが連続しても bindGantt() を必要以上に呼ばない。\n  function scheduleBindGantt() {\n    if (isBindingGantt) return;\n    if (ganttRefreshTimer) clearTimeout(ganttRefreshTimer);\n    ganttRefreshTimer = window.setTimeout(function () {\n      ganttRefreshTimer = null;\n      bindGantt();\n    }, REDRAW_DEBOUNCE_MS);\n  }\n\n  // Pleasanter 標準ガントが DOM を差し替えたら補助 UI を張り直す。\n  // 自分が追加した補助要素の増減は監視対象から除外する。\n  function observeGanttChanges() {\n    stopGanttObserver();\n    var body = document.getElementById('GanttBody');\n    if (!body || typeof MutationObserver !== 'function') return;\n    ganttObserver = new MutationObserver(function (mutations) {\n      if (isBindingGantt) return;\n      var shouldRefresh = mutations.some(function (mutation) {\n        var nodes = Array.prototype.slice.call(mutation.addedNodes || []).concat(Array.prototype.slice.call(mutation.removedNodes || []));\n        return nodes.some(function (node) {\n          if (!node || node.nodeType !== 1) return false;\n          if (node.getAttribute && (\n            node.getAttribute('data-codex-handle') ||\n            node.getAttribute('data-codex-edit') ||\n            node.getAttribute('data-codex-edit-text') ||\n            node.getAttribute('data-codex-month-line') ||\n            node.getAttribute('data-codex-month-label') ||\n            node.id === SCRIPT_ID + '-drag-line'\n          )) return false;\n          return true;\n        });\n      });\n      if (shouldRefresh) scheduleBindGantt();\n    });\n    ganttObserver.observe(body, { childList: true, subtree: true });\n  }\n\n  // Pleasanter 標準の redraw 契機に追従するイベントを一度だけ登録する。\n  // ajaxComplete、画面リサイズ、表示切替・左右移動コマンドを拾う。\n  function bindStandardRedrawEvents() {\n    if (document.body.dataset.codexGanttRedrawBound) return;\n    document.body.dataset.codexGanttRedrawBound = '1';\n    $(document).ajaxComplete(function () {\n      scheduleBindGantt();\n    });\n    $(window).on('resize.' + SCRIPT_ID, function () {\n      scheduleBindGantt();\n    });\n    $(document).on('click.' + SCRIPT_ID, '#ViewModeContainer button,#ViewModeContainer a,#GanttCommands button,#GanttCommands a,.command-left,.command-right', function () {\n      window.setTimeout(scheduleBindGantt, 250);\n    });\n  }\n\n  // MARK: ガント初期化とドラッグ操作本体\n\n  // ガント DOM に補助 UI とイベントを張る中心処理。\n  // Pleasanter の再描画後にも繰り返し呼ばれるため、各バインドは dataset で多重登録を避ける。\n  function bindGantt() {\n    stopGanttObserver();\n    isBindingGantt = true;\n\n    try {\n      // 固定 UI と標準 redraw 追従イベントを先に用意する。\n      ensureDragHelpers();\n      ensureEditModal();\n      bindStandardRedrawEvents();\n\n      // #GanttJson を id で引ける形にして、SVG data-id と日付データを結び付ける。\n      var data = rows();\n      var byId = {};\n      data.forEach(function (row) { byId[row.Id] = row; });\n      var svg = document.getElementById('Gantt');\n      if (!svg || !data.length) return;\n\n      // 日付保存計算に必要な期間・座標系を検証する。\n      // ここで失敗した場合、ドラッグ保存イベントは登録しない。\n      var period;\n      var scale;\n      try {\n        period = ganttPeriod();\n        scale = standardScale(period);\n      } catch (e) {\n        showMessage('alert-error', e.message);\n        return;\n      }\n      var width = Math.max(scale.right, scale.width);\n      // レビュー観点: standardScale() で検証済みの日幅をそのまま使う。1px 未満を 1px に丸めると保存日付がずれる。\n      var dayWidth = scale.dayWidth;\n      var bodyBox = $('#GanttBody').get(0).getBoundingClientRect();\n      var selected = findMainBars();\n      // 既存補助 UI を作り直し、標準ガントの最新 DOM 位置に合わせる。\n      ensureMonthGuide();\n      bindHoverDateGuide();\n      addVisibleHandles();\n\n      // SVG 上の編集ボタンはクリックで iframe 編集モーダルを開く。\n      $('#Gantt [data-codex-edit]').each(function () {\n      var id = Number(this.getAttribute('data-id'));\n      if (!id || this.dataset.codexEditBound) return;\n      this.dataset.codexEditBound = '1';\n      this.addEventListener('click', function (ev) {\n        ev.preventDefault();\n        ev.stopPropagation();\n        openEditModal(id);\n      });\n    });\n\n      // data-id を持つガント要素へ、ダブルクリック編集・クリック抑止・ドラッグ操作を付与する。\n      $('#Gantt [data-id]').not('[data-codex-edit-icon]').each(function () {\n      var el = this;\n      var id = Number(el.getAttribute('data-id'));\n      if (!id || !byId[id] || el.dataset.codexBound) return;\n      el.dataset.codexBound = '1';\n\n      el.addEventListener('dblclick', function (ev) {\n        ev.preventDefault();\n        ev.stopPropagation();\n        openEditModal(id);\n      });\n\n      // Pleasanter 標準のクリック挙動と競合しないよう、バークリックはここで止める。\n      // 編集ボタン自体は専用ハンドラを使うため除外する。\n      el.addEventListener('click', function (ev) {\n        if (el.getAttribute('data-codex-edit')) return;\n        ev.preventDefault();\n        ev.stopPropagation();\n        if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();\n      }, true);\n\n      el.addEventListener('mousedown', function (ev) {\n        if (ev.button !== 0 || el.getAttribute('data-codex-edit')) return;\n        ev.preventDefault();\n        ev.stopPropagation();\n\n        var handleMode = el.getAttribute('data-codex-handle');\n        var mode = handleMode || 'move';\n        var modeText = mode === 'move' ? '期間移動' : (mode === 'start' ? '開始日変更' : '完了日変更');\n        var startX = ev.clientX;\n        var original = byId[id];\n        var line = $('#' + SCRIPT_ID + '-drag-line');\n        var tip = $('#' + SCRIPT_ID + '-drag-tip');\n        var moving = previewElements(id);\n        var appliedPreviewDx = 0;\n\n        el.style.cursor = 'grabbing';\n\n        // ドラッグ日数から保存予定の StartTime / CompletionTime を計算する。\n        // move は両端を同じだけ移動、start/end は片側だけを変更する。\n        function calc(days) {\n          var start = original.StartTime;\n          var completion = original.DisplayCompletionTime || original.CompletionTime;\n          if (mode === 'move') {\n            start = addDays(start, days);\n            completion = addDays(completion, days);\n          } else if (mode === 'start') {\n            start = addDays(start, days);\n          } else {\n            completion = addDays(completion, days);\n          }\n          return { StartTime: start, CompletionTime: completion };\n        }\n\n        // SVG 上のプレビュー位置を差分適用する。\n        // 累積誤差を避けるため、前回適用済み dx との差分だけ動かす。\n        function setPreview(dx) {\n          var delta = dx - appliedPreviewDx;\n          if (!delta) return;\n          moving.forEach(function (node) { resizeElement(node, delta, mode); });\n          appliedPreviewDx = dx;\n        }\n\n        // マウス位置を日幅へスナップし、縦線・ツールチップ・SVGプレビューを更新する。\n        function render(moveEv) {\n          var rawDx = moveEv.clientX - startX;\n          var days = Math.round(rawDx / dayWidth);\n          var snapDx = days * dayWidth;\n          var next = calc(days);\n          var lineX = Math.max(0, Math.min(bodyBox.width, (startX - bodyBox.left) + snapDx));\n          line.css({ left: lineX + 'px', display: 'block' });\n          tip.text(modeText + '\\n開始: ' + next.StartTime + '\\n完了: ' + next.CompletionTime)\n             .css({ left: (moveEv.clientX + 12) + 'px', top: (moveEv.clientY + 12) + 'px', whiteSpace: 'pre', display: 'block' });\n          setPreview(snapDx);\n        }\n\n        function move(moveEv) { render(moveEv); }\n        // mouseup でプレビューを確定し、日付検証後に API 保存する。\n        // 保存失敗時はプレビューだけ元に戻し、データは変更しない。\n        function up(upEv) {\n          document.removeEventListener('mousemove', move);\n          document.removeEventListener('mouseup', up);\n          el.style.cursor = '';\n          line.hide();\n          tip.hide();\n\n          var days = Math.round((upEv.clientX - startX) / dayWidth);\n          var snapDx = days * dayWidth;\n          setPreview(snapDx);\n          if (!days) {\n            setPreview(0);\n            return;\n          }\n\n          var next = calc(days);\n          try {\n            // 開始日が完了日を超える保存は Pleasanter へ送らず、この場で止める。\n            if (parseDate(next.StartTime) > parseDate(next.CompletionTime)) {\n              setPreview(0);\n              showMessage('alert-error', '開始日が完了日を超える変更はできません。');\n              return;\n            }\n          } catch (e) {\n            setPreview(0);\n            showMessage('alert-error', e.message);\n            return;\n          }\n\n          apiUpdateRecord(id, next, {\n            done: function () {\n              // API 保存に成功した時点で、手元の JSON とメモリ上の行データも同じ日付へ揃える。\n              original.StartTime = next.StartTime;\n              original.CompletionTime = next.CompletionTime;\n              original.DisplayCompletionTime = next.CompletionTime;\n              try {\n                updateGanttJsonRecord(id, next);\n              } catch (e) {\n                showMessage('alert-error', e.message);\n                return;\n              }\n              window.setTimeout(scheduleBindGantt, DRAG_SAVE_REBIND_MS);\n            },\n            fail: function () {\n              // API 失敗時は画面上の一時プレビューを元の位置へ戻す。\n              setPreview(0);\n            }\n          });\n        }\n\n        render(ev);\n        document.addEventListener('mousemove', move);\n        document.addEventListener('mouseup', up);\n      });\n      });\n    } finally {\n      // 途中 return や例外があっても監視状態は必ず戻す。\n      isBindingGantt = false;\n      window.setTimeout(observeGanttChanges, 0);\n    }\n  }\n\n  // MARK: Pleasanter イベントへの接続\n\n  // 既存の on_gantt_load を壊さず後続で bindGantt() を実行する。\n  var original = $p.events.on_gantt_load;\n  $p.events.on_gantt_load = function () {\n    if (typeof original === 'function') original.apply(this, arguments);\n    setTimeout(bindGantt, 0);\n  };\n  $(bindGantt);\n}());\n",
+            "Body": "(function () {\n  'use strict';\n\n  /*\n   * ガントUX拡張\n   * 公開場所：https://github.com/aToy0m0/pleasanter-my-script\n   *\n   * コピー利用時の注意:\n   * - このクライアントスクリプトは、ガントチャートを有効にした別サイトへコピーして使う想定です。\n   * - このスクリプト内には SiteId、親 SiteId、API キー、特定テーブルの参照 ID は固定していません。\n   * - コピー先サイトには Pleasanter 標準のガント DOM が必要です:\n   *   #Gantt、#GanttBody、#GanttJson、#GanttMinDate、#GanttPeriod。\n   * - レコード側には StartTime / CompletionTime が必要です。\n   * - 編集は標準の /items/{IssueId} を iframe で開きます。\n   *   URL 形式が異なる環境だけ EDIT_PATH_PREFIX を変更してください。\n   * - 非常に短いバーでも開始/終了ハンドルを表示したい場合は SHORT_BAR_HANDLE_MIN_WIDTH を小さくしてください。\n   * - 成功メッセージの表示時間や、ドラッグ保存後の補助 UI 再生成タイミングを変える場合は、\n   *   SUCCESS_MESSAGE_VISIBLE_MS と DRAG_SAVE_REBIND_MS を変更してください。\n   */\n  var SCRIPT_ID = 'codex-gantt-ux';\n  var DAY_MS = 86400000;\n  var EDIT_PATH_PREFIX = '/items/';\n  var SUCCESS_MESSAGE_VISIBLE_MS = 1000;\n  var DRAG_SAVE_REBIND_MS = 80;\n  var SHORT_BAR_HANDLE_MIN_WIDTH = 16;\n  var IFRAME_SAVE_POLL_INTERVAL_MS = 500;\n  var IFRAME_SAVE_POLL_MAX_TRIES = 30;\n  var REDRAW_DEBOUNCE_MS = 80;\n  var pendingIframeSave = false;\n  var iframeSavePollTimer = null;\n  var ganttRefreshTimer = null;\n  var ganttObserver = null;\n  var isBindingGantt = false;\n\n  function showMessage(css, text) {\n    if (css === 'alert-success') {\n      $('#Message .body.alert-success').parent().remove();\n    }\n    $p.setMessage('#Message', JSON.stringify({ Css: css, Text: text }));\n    if (css === 'alert-success') {\n      window.setTimeout(function () {\n        $('#Message .body.alert-success').parent().remove();\n      }, SUCCESS_MESSAGE_VISIBLE_MS);\n    }\n  }\n\n  function parseDate(value) {\n    if (value instanceof Date) return new Date(value.getFullYear(), value.getMonth(), value.getDate());\n    var text = String(value || '').slice(0, 10).replace(/-/g, '/');\n    var parts = text.split('/').map(Number);\n    if (parts.length !== 3 || parts.some(isNaN)) throw new Error('日付形式が不正です: ' + value);\n    return new Date(parts[0], parts[1] - 1, parts[2]);\n  }\n\n  function formatDate(date) {\n    var y = date.getFullYear();\n    var m = String(date.getMonth() + 1).padStart(2, '0');\n    var d = String(date.getDate()).padStart(2, '0');\n    return y + '/' + m + '/' + d;\n  }\n\n  function addDays(value, days) {\n    var date = parseDate(value);\n    date.setDate(date.getDate() + days);\n    return formatDate(date);\n  }\n\n  function daysBetween(start, end) {\n    return Math.round((parseDate(end).getTime() - parseDate(start).getTime()) / DAY_MS);\n  }\n\n  function addMonths(date, months) {\n    return new Date(date.getFullYear(), date.getMonth() + months, 1);\n  }\n\n  function monthLabel(date) {\n    return date.getFullYear() + '年' + (date.getMonth() + 1) + '月';\n  }\n\n  function rows() {\n    try {\n      return JSON.parse($('#GanttJson').val() || '[]').filter(function (row) { return row.Id > 0; });\n    } catch (e) {\n      showMessage('alert-error', 'ガントデータの読み取りに失敗しました: ' + e.message);\n      return [];\n    }\n  }\n\n  function rowId(row) {\n    if (!row) return null;\n    var value = row.Id;\n    if (value === undefined || value === null) value = row.IssueId;\n    if (value === undefined || value === null) value = row.ResultId;\n    var number = Number(value);\n    return isFinite(number) ? number : null;\n  }\n\n  function rowTitle(row) {\n    return String((row && (row.Title || row.ItemTitle)) || '');\n  }\n\n  function rowGroup(row) {\n    return String((row && row.GroupBy) || '');\n  }\n\n  function rowKey(row, index) {\n    var id = rowId(row);\n    if (id === 0) return 'summary:' + rowGroup(row) + ':' + index;\n    return 'id:' + id;\n  }\n\n  function keyValue(value) {\n    if (value === undefined || value === null || String(value) === '') return '';\n    if (typeof value === 'object') {\n      var candidates = [value.Id, value.IssueId, value.ResultId, value.Title, value.ItemTitle];\n      for (var i = 0; i < candidates.length; i += 1) {\n        if (candidates[i] !== undefined && candidates[i] !== null && String(candidates[i]) !== '') return String(candidates[i]);\n      }\n      return '';\n    }\n    return String(value);\n  }\n\n  function parentKey(row) {\n    if (!row) return '';\n    var candidates = [\n      row.ParentId,\n      row.ParentID,\n      row.Parent,\n      row.ClassA,\n      row.ClassHash && row.ClassHash.ClassA\n    ];\n    for (var i = 0; i < candidates.length; i += 1) {\n      var value = keyValue(candidates[i]);\n      if (value) return value;\n    }\n    return '';\n  }\n\n  function snapshotDates(row) {\n    return {\n      StartTime: row.StartTime,\n      CompletionTime: row.CompletionTime,\n      DisplayCompletionTime: row.DisplayCompletionTime\n    };\n  }\n\n  function datesChanged(before, after) {\n    return String(before.StartTime || '') !== String(after.StartTime || '') ||\n      String(before.CompletionTime || '') !== String(after.CompletionTime || '') ||\n      String(before.DisplayCompletionTime || '') !== String(after.DisplayCompletionTime || '');\n  }\n\n  function recalculateParentDates(data) {\n    var maxPasses = data.length + 1;\n    for (var pass = 0; pass < maxPasses; pass += 1) {\n      var changed = false;\n      data.forEach(function (parent) {\n        var parentId = rowId(parent);\n        var title = rowTitle(parent);\n        var children = data.filter(function (row) {\n          if (row === parent || !row.StartTime || !row.CompletionTime) return false;\n          if (parentId === 0) {\n            var group = rowGroup(parent);\n            if (group) return rowId(row) > 0 && rowGroup(row) === group;\n            return rowId(row) > 0;\n          }\n          var key = parentKey(row);\n          if (!key) return false;\n          return String(parentId) === key || title === key;\n        });\n        if (!children.length) return;\n\n        var minStart = null;\n        var maxCompletion = null;\n        children.forEach(function (child) {\n          var start = parseDate(child.StartTime);\n          var completion = parseDate(child.DisplayCompletionTime || child.CompletionTime);\n          if (!minStart || start < minStart) minStart = start;\n          if (!maxCompletion || completion > maxCompletion) maxCompletion = completion;\n        });\n        var nextStart = formatDate(minStart);\n        var nextCompletion = formatDate(maxCompletion);\n        if (String(parent.StartTime || '') !== nextStart ||\n            String(parent.CompletionTime || '') !== nextCompletion ||\n            String(parent.DisplayCompletionTime || '') !== nextCompletion) {\n          parent.StartTime = nextStart;\n          parent.CompletionTime = nextCompletion;\n          parent.DisplayCompletionTime = nextCompletion;\n          changed = true;\n        }\n      });\n      if (!changed) break;\n    }\n  }\n\n  function updateGanttJsonRecord(id, next) {\n    var field = $('#GanttJson');\n    if (!field.length) return [];\n    var data;\n    try {\n      data = JSON.parse(field.val() || '[]');\n    } catch (e) {\n      throw new Error('保存後のガントデータ更新に失敗しました: ' + e.message);\n    }\n    var beforeById = {};\n    data.forEach(function (row, index) {\n      var idValue = rowId(row);\n      if (idValue !== null) beforeById[rowKey(row, index)] = snapshotDates(row);\n    });\n    var found = false;\n    data.forEach(function (row) {\n      if (rowId(row) !== Number(id)) return;\n      row.StartTime = next.StartTime;\n      row.CompletionTime = next.CompletionTime;\n      row.DisplayCompletionTime = next.CompletionTime;\n      found = true;\n    });\n    if (!found) {\n      throw new Error('保存後のガントデータ更新対象が見つかりません: ' + id);\n    }\n    recalculateParentDates(data);\n    field.val(JSON.stringify(data));\n    return data.map(function (row, index) {\n      var idValue = rowId(row);\n      var key = rowKey(row, index);\n      return {\n        id: idValue,\n        groupBy: rowGroup(row),\n        summaryIndex: idValue === 0 ? data.slice(0, index + 1).filter(function (candidate) { return rowId(candidate) === 0; }).length - 1 : null,\n        before: beforeById[key],\n        after: snapshotDates(row)\n      };\n    }).filter(function (change) {\n      return change.id !== null && change.before && datesChanged(change.before, change.after);\n    });\n  }\n\n  function apiUpdateRecord(id, data, callbacks) {\n    var payload = $.extend({ ApiVersion: 1.1 }, data);\n    $p.apiUpdate({\n      id: id,\n      data: payload,\n      done: function () {\n        showMessage('alert-success', 'タスクを更新しました。');\n        if (callbacks && typeof callbacks.done === 'function') callbacks.done();\n      },\n      fail: function (res) {\n        showMessage('alert-error', 'タスク更新に失敗しました: ' + JSON.stringify(res));\n        if (callbacks && typeof callbacks.fail === 'function') callbacks.fail(res);\n      }\n    });\n  }\n\n  function ensureStyle() {\n    if ($('#' + SCRIPT_ID + '-style').length) return;\n    $('<style/>', { id: SCRIPT_ID + '-style', text: [\n      '.' + SCRIPT_ID + '-drag-line{position:absolute;top:0;bottom:0;width:3px;background:#2563eb;border-left:1px dashed #fff;border-right:1px dashed #fff;z-index:12;pointer-events:none;display:none;}',\n      '.' + SCRIPT_ID + '-drag-label{position:absolute;top:6px;transform:translateX(8px);background:#2563eb;color:#fff;border-radius:3px;padding:2px 6px;font-size:11px;line-height:1.3;white-space:nowrap;}',\n      '.' + SCRIPT_ID + '-drag-tip{position:fixed;z-index:10000;background:#1f2937;color:#fff;border-radius:4px;padding:7px 9px;font-size:12px;line-height:1.45;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none;display:none;}',\n      '.' + SCRIPT_ID + '-hover-line{position:absolute;top:0;bottom:0;width:2px;background:#0f766e;z-index:11;pointer-events:none;display:none;}',\n      '.' + SCRIPT_ID + '-hover-tip{position:fixed;z-index:10000;background:#0f766e;color:#fff;border-radius:4px;padding:5px 7px;font-size:12px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.22);pointer-events:none;display:none;white-space:nowrap;}',\n      '#Gantt [data-codex-grippable=\"1\"]{stroke:#0b74de;stroke-width:1.5px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25));cursor:grab;}',\n      '#Gantt text[data-id]{cursor:grab;}',\n      '#Gantt [data-codex-handle]{cursor:ew-resize;}',\n      '#Gantt [data-codex-edit]{cursor:pointer;}',\n      '#' + SCRIPT_ID + '-modal{display:none;position:fixed;inset:5vh 5vw;z-index:10001;background:#fff;border:1px solid #9aa4b2;box-shadow:0 8px 28px rgba(0,0,0,.32);}',\n      '#' + SCRIPT_ID + '-modal-head{height:42px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #d5dbe1;background:#f8f9fa;font-weight:600;}',\n      '#' + SCRIPT_ID + '-modal iframe{width:100%;height:calc(100% - 43px);border:0;}',\n      '#' + SCRIPT_ID + '-modal-close{min-width:72px;}',\n      '#' + SCRIPT_ID + '-backdrop{display:none;position:fixed;inset:0;z-index:10000;background:rgba(17,24,39,.35);}'\n    ].join('\\n') }).appendTo('head');\n  }\n\n  function ensureDragHelpers() {\n    ensureStyle();\n    if (!$('#' + SCRIPT_ID + '-drag-line').length) {\n      var line = $('<div/>', { id: SCRIPT_ID + '-drag-line', class: SCRIPT_ID + '-drag-line' });\n      line.append($('<div/>', { class: SCRIPT_ID + '-drag-label', text: '変更先' }));\n      $('#GanttBody').css('position', 'relative').append(line);\n    }\n    if (!$('#' + SCRIPT_ID + '-drag-tip').length) {\n      $('body').append($('<div/>', { id: SCRIPT_ID + '-drag-tip', class: SCRIPT_ID + '-drag-tip' }));\n    }\n    if (!$('#' + SCRIPT_ID + '-hover-line').length) {\n      $('#GanttBody').append($('<div/>', { id: SCRIPT_ID + '-hover-line', class: SCRIPT_ID + '-hover-line' }));\n    }\n    if (!$('#' + SCRIPT_ID + '-hover-tip').length) {\n      $('body').append($('<div/>', { id: SCRIPT_ID + '-hover-tip', class: SCRIPT_ID + '-hover-tip' }));\n    }\n  }\n\n  function ensureEditModal() {\n    ensureStyle();\n    if ($('#' + SCRIPT_ID + '-modal').length) return;\n    $('body').append($('<div/>', { id: SCRIPT_ID + '-backdrop' }));\n    var modal = $('<div/>', { id: SCRIPT_ID + '-modal' });\n    var head = $('<div/>', { id: SCRIPT_ID + '-modal-head' });\n    head.append($('<span/>', { text: 'タスク編集' }));\n    head.append($('<button/>', {\n      id: SCRIPT_ID + '-modal-close',\n      type: 'button',\n      class: 'button button-icon',\n      text: '閉じる'\n    }).on('click', closeEditModal));\n    modal.append(head);\n    modal.append($('<iframe/>', { id: SCRIPT_ID + '-iframe', title: 'タスク編集' }).on('load', handleIframeLoad));\n    $('body').append(modal);\n  }\n\n  function openEditModal(id) {\n    ensureEditModal();\n    pendingIframeSave = false;\n    stopIframeSavePoll();\n    $('#' + SCRIPT_ID + '-iframe').attr('src', EDIT_PATH_PREFIX + id);\n    $('#' + SCRIPT_ID + '-backdrop').show();\n    $('#' + SCRIPT_ID + '-modal').show();\n  }\n\n  function closeEditModal() {\n    stopIframeSavePoll();\n    $('#' + SCRIPT_ID + '-modal').hide();\n    $('#' + SCRIPT_ID + '-backdrop').hide();\n    $('#' + SCRIPT_ID + '-iframe').attr('src', 'about:blank');\n    window.location.reload();\n  }\n\n  function stopIframeSavePoll() {\n    if (iframeSavePollTimer) {\n      clearInterval(iframeSavePollTimer);\n      iframeSavePollTimer = null;\n    }\n  }\n\n  function isSaveControl(target) {\n    var control = target && target.closest ? target.closest('button,input[type=\"button\"],input[type=\"submit\"],a') : null;\n    if (!control) return false;\n    var text = String(control.textContent || control.value || control.id || control.name || '');\n    return /保存|更新|作成|Update|Create|Save/i.test(text);\n  }\n\n  function iframeHasSaveSuccess(doc) {\n    var text = doc && doc.body ? doc.body.innerText || '' : '';\n    if (/失敗|エラー|不正|入力してください|必須|確認してください/.test(text)) return false;\n    return /更新しました|保存しました|作成しました|完了しました/.test(text);\n  }\n\n  function maybeCloseAfterIframeSave() {\n    var iframe = document.getElementById(SCRIPT_ID + '-iframe');\n    if (!pendingIframeSave || !iframe || iframe.getAttribute('src') === 'about:blank') return false;\n    var doc;\n    try {\n      doc = iframe.contentDocument || iframe.contentWindow.document;\n    } catch (e) {\n      showMessage('alert-error', '編集 iframe の内容にアクセスできないため、保存完了を自動検知できません: ' + e.message);\n      stopIframeSavePoll();\n      return false;\n    }\n    if (iframeHasSaveSuccess(doc)) {\n      pendingIframeSave = false;\n      stopIframeSavePoll();\n      $('#' + SCRIPT_ID + '-modal').hide();\n      $('#' + SCRIPT_ID + '-backdrop').hide();\n      $('#' + SCRIPT_ID + '-iframe').attr('src', 'about:blank');\n      window.location.reload();\n      return true;\n    }\n    return false;\n  }\n\n  function startIframeSavePoll() {\n    stopIframeSavePoll();\n    var tries = 0;\n    iframeSavePollTimer = setInterval(function () {\n      tries += 1;\n      if (maybeCloseAfterIframeSave() || tries >= IFRAME_SAVE_POLL_MAX_TRIES) stopIframeSavePoll();\n    }, IFRAME_SAVE_POLL_INTERVAL_MS);\n  }\n\n  function handleIframeLoad() {\n    var iframe = document.getElementById(SCRIPT_ID + '-iframe');\n    if (!iframe || iframe.getAttribute('src') === 'about:blank') return;\n    var doc;\n    try {\n      doc = iframe.contentDocument || iframe.contentWindow.document;\n    } catch (e) {\n      showMessage('alert-error', '編集 iframe の内容にアクセスできないため、保存完了を自動検知できません: ' + e.message);\n      return;\n    }\n    if (!doc || !doc.body) return;\n    if (!doc.body.dataset.codexSaveWatcher) {\n      doc.body.dataset.codexSaveWatcher = '1';\n      doc.addEventListener('click', function (ev) {\n        if (isSaveControl(ev.target)) {\n          pendingIframeSave = true;\n          startIframeSavePoll();\n        }\n      }, true);\n      doc.addEventListener('submit', function () {\n        pendingIframeSave = true;\n        startIframeSavePoll();\n      }, true);\n    }\n    maybeCloseAfterIframeSave();\n  }\n\n  function svgNode(name, attrs) {\n    var node = document.createElementNS('http://www.w3.org/2000/svg', name);\n    Object.keys(attrs).forEach(function (key) { node.setAttribute(key, attrs[key]); });\n    return node;\n  }\n\n  function appendTitle(node, text) {\n    var title = svgNode('title', {});\n    title.textContent = text;\n    node.appendChild(title);\n    return node;\n  }\n\n  function numericAttr(el, attr) {\n    var value = parseFloat(el.getAttribute(attr) || '');\n    return isFinite(value) ? value : null;\n  }\n\n  function parseVerticalGridX(path) {\n    var d = path.getAttribute('d') || '';\n    var match = d.match(/^M(-?\\d+(?:\\.\\d+)?),10L\\1,/);\n    return match ? Number(match[1]) : null;\n  }\n\n  function standardScale(period) {\n    var xs = $('#Gantt path').toArray()\n      .map(parseVerticalGridX)\n      .filter(function (x) { return x !== null && isFinite(x); })\n      .sort(function (a, b) { return a - b; });\n    if (xs.length >= 2) {\n      var left = xs[0];\n      var right = xs[xs.length - 1];\n      return {\n        left: left,\n        right: right,\n        width: right - left,\n        dayWidth: (right - left) / Math.max(1, period)\n      };\n    }\n    var svg = document.getElementById('Gantt');\n    var fallbackWidth = svg ? svg.getBoundingClientRect().width : 0;\n    return {\n      left: 0,\n      right: fallbackWidth,\n      width: fallbackWidth,\n      dayWidth: Math.max(1, fallbackWidth / Math.max(1, period))\n    };\n  }\n\n  function chartStartDate() {\n    var value = $('#GanttMinDate').val() || $('#GanttStartDate').val();\n    return value ? parseDate(value) : null;\n  }\n\n  function moveElement(el, dx) {\n    ['x', 'x1', 'x2', 'cx'].forEach(function (attr) {\n      var value = numericAttr(el, attr);\n      if (value !== null) el.setAttribute(attr, String(value + dx));\n    });\n    var points = el.getAttribute('points');\n    if (points) {\n      el.setAttribute('points', points.replace(/(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)/g, function (_, x, y) {\n        return (Number(x) + dx) + ',' + y;\n      }));\n    }\n  }\n\n  function findMainBars() {\n    var selected = {};\n    $('#Gantt rect[data-id]').not('[data-codex-handle],[data-codex-edit]').each(function () {\n      var id = Number(this.getAttribute('data-id'));\n      var w = numericAttr(this, 'width') || 0;\n      var h = numericAttr(this, 'height') || 0;\n      if (!id || w < 1 || h < 6) return;\n      if (!selected[id] || w > selected[id].w) selected[id] = { el: this, w: w, h: h };\n    });\n    return selected;\n  }\n\n  function previewElements(id) {\n    return $('#Gantt [data-id=\"' + id + '\"]').toArray();\n  }\n\n  function previewSummaryElements(summaryIndex) {\n    var groups = {};\n    $('#Gantt [data-id=\"0\"]').each(function () {\n      var y = numericAttr(this, 'y');\n      if (y === null) return;\n      var tag = this.tagName.toLowerCase();\n      var rowY = tag === 'text' ? y - 16 : y;\n      var key = String(Math.round(rowY * 1000) / 1000);\n      groups[key] = groups[key] || [];\n      groups[key].push(this);\n    });\n    var keys = Object.keys(groups).sort(function (a, b) { return Number(a) - Number(b); });\n    return groups[keys[summaryIndex]] || [];\n  }\n\n  function resizeElement(el, dx, mode) {\n    var handle = el.getAttribute('data-codex-handle');\n    var isEdit = el.getAttribute('data-codex-edit') || el.getAttribute('data-codex-edit-icon');\n    var isGenerated = handle || isEdit;\n    var tag = el.tagName.toLowerCase();\n\n    if (mode === 'move') {\n      moveElement(el, dx);\n      return;\n    }\n    if (mode === 'start') {\n      if (handle === 'end') return;\n      if (isEdit || handle === 'start' || tag === 'text') {\n        moveElement(el, dx);\n        return;\n      }\n      if (!isGenerated && tag === 'rect') {\n        var x = numericAttr(el, 'x');\n        var width = numericAttr(el, 'width');\n        if (x !== null) el.setAttribute('x', String(x + dx));\n        if (width !== null) el.setAttribute('width', String(Math.max(1, width - dx)));\n      }\n      return;\n    }\n    if (mode === 'end') {\n      if (handle === 'end') {\n        moveElement(el, dx);\n        return;\n      }\n      if (!isGenerated && tag === 'rect') {\n        var endWidth = numericAttr(el, 'width');\n        if (endWidth !== null) el.setAttribute('width', String(Math.max(1, endWidth + dx)));\n      }\n    }\n  }\n\n  function applyDateDeltaToElements(change, dayWidth) {\n    var id = change.id;\n    var before = change.before;\n    var after = change.after;\n    var startDx = daysBetween(before.StartTime, after.StartTime) * dayWidth;\n    var beforeEnd = before.DisplayCompletionTime || before.CompletionTime;\n    var afterEnd = after.DisplayCompletionTime || after.CompletionTime;\n    var endDx = daysBetween(beforeEnd, afterEnd) * dayWidth;\n    if (!startDx && !endDx) return;\n    var nodes = Number(id) === 0 ? previewSummaryElements(change.summaryIndex) : previewElements(id);\n    nodes.forEach(function (node) {\n      if (startDx) resizeElement(node, startDx, 'start');\n      if (endDx) resizeElement(node, endDx, 'end');\n    });\n  }\n\n  function clearGeneratedHandles() {\n    $('#Gantt [data-codex-handle], #Gantt [data-codex-edit], #Gantt [data-codex-edit-icon]').remove();\n  }\n\n  function clearMonthGuide() {\n    $('#Gantt [data-codex-month-line], #Gantt [data-codex-month-label]').remove();\n    $('#' + SCRIPT_ID + '-month-guide').remove();\n  }\n\n  function ensureMonthGuide() {\n    clearMonthGuide();\n  }\n\n  function bindHoverDateGuide() {\n    var body = $('#GanttBody');\n    var svg = $('#Gantt');\n    var line = $('#' + SCRIPT_ID + '-hover-line');\n    var tip = $('#' + SCRIPT_ID + '-hover-tip');\n    if (!body.length || !svg.length || !line.length || !tip.length) return;\n    body.off('mousemove.' + SCRIPT_ID + ' mouseleave.' + SCRIPT_ID);\n    body.on('mousemove.' + SCRIPT_ID, function (ev) {\n      var period = Math.max(1, Number($('#GanttPeriod').text() || $('#GanttPeriod').val() || 1));\n      var scale = standardScale(period);\n      var start = chartStartDate();\n      if (!start) {\n        line.hide();\n        tip.hide();\n        return;\n      }\n      var target = ev.target;\n      if (target && target.closest && target.closest('[data-id]')) {\n        line.hide();\n        tip.hide();\n        return;\n      }\n      var svgBox = svg.get(0).getBoundingClientRect();\n      var bodyBox = body.get(0).getBoundingClientRect();\n      var x = ev.clientX - svgBox.left;\n      if (x < scale.left || x > scale.right) {\n        line.hide();\n        tip.hide();\n        return;\n      }\n      var days = Math.max(0, Math.min(period, Math.round((x - scale.left) / scale.dayWidth)));\n      var snapX = scale.left + (days * scale.dayWidth);\n      var date = addDays(start, days);\n      line.css({ left: (svgBox.left - bodyBox.left + snapX) + 'px', display: 'block' });\n      tip.text(date).css({ left: (ev.clientX + 12) + 'px', top: (ev.clientY + 12) + 'px', display: 'block' });\n    });\n    body.on('mouseleave.' + SCRIPT_ID, function () {\n      line.hide();\n      tip.hide();\n    });\n  }\n\n  function addVisibleHandles() {\n    var g = document.getElementById('Gantt');\n    if (!g) return;\n    clearGeneratedHandles();\n    var selected = findMainBars();\n    Object.keys(selected).forEach(function (idText) {\n      var id = Number(idText);\n      var bar = selected[id].el;\n      var x = numericAttr(bar, 'x');\n      var y = numericAttr(bar, 'y');\n      var w = numericAttr(bar, 'width');\n      var h = numericAttr(bar, 'height');\n      if (x === null || y === null || w === null || h === null) return;\n      bar.setAttribute('data-codex-grippable', '1');\n      appendTitle(bar, 'バー本体をドラッグ: 期間移動 / 左右端: 開始日・完了日変更 / 編集ボタンまたはダブルクリック: 編集');\n      if (w >= SHORT_BAR_HANDLE_MIN_WIDTH) {\n        g.appendChild(appendTitle(svgNode('rect', {\n          x: x - 3, y: y + 2, width: 7, height: Math.max(8, h - 4), rx: 2,\n          fill: '#fff', stroke: '#0b74de', 'stroke-width': 1.5,\n          'data-id': id, 'data-codex-handle': 'start'\n        }), '開始日を変更'));\n        g.appendChild(appendTitle(svgNode('rect', {\n          x: x + w - 4, y: y + 2, width: 7, height: Math.max(8, h - 4), rx: 2,\n          fill: '#fff', stroke: '#0b74de', 'stroke-width': 1.5,\n          'data-id': id, 'data-codex-handle': 'end'\n        }), '完了日を変更'));\n      }\n      g.appendChild(appendTitle(svgNode('rect', {\n        x: Math.max(0, x - 24), y: y + Math.max(0, (h / 2) - 8), width: 18, height: 16, rx: 3,\n        fill: '#0f766e', stroke: '#0f766e', 'stroke-width': 1.4,\n        'data-id': id, 'data-codex-edit': '1'\n      }), '編集'));\n      g.appendChild(svgNode('text', {\n        x: Math.max(0, x - 15), y: y + (h / 2) + 4, 'text-anchor': 'middle',\n        fill: '#fff', 'font-size': '13', 'font-weight': '700',\n        'data-id': id, 'data-codex-edit-icon': '1', 'pointer-events': 'none'\n      })).textContent = '✎';\n    });\n  }\n\n  function stopGanttObserver() {\n    if (ganttObserver) {\n      ganttObserver.disconnect();\n      ganttObserver = null;\n    }\n  }\n\n  function scheduleBindGantt() {\n    if (isBindingGantt) return;\n    if (ganttRefreshTimer) clearTimeout(ganttRefreshTimer);\n    ganttRefreshTimer = window.setTimeout(function () {\n      ganttRefreshTimer = null;\n      bindGantt();\n    }, REDRAW_DEBOUNCE_MS);\n  }\n\n  function observeGanttChanges() {\n    stopGanttObserver();\n    var body = document.getElementById('GanttBody');\n    if (!body || typeof MutationObserver !== 'function') return;\n    ganttObserver = new MutationObserver(function (mutations) {\n      if (isBindingGantt) return;\n      var shouldRefresh = mutations.some(function (mutation) {\n        var nodes = Array.prototype.slice.call(mutation.addedNodes || []).concat(Array.prototype.slice.call(mutation.removedNodes || []));\n        return nodes.some(function (node) {\n          if (!node || node.nodeType !== 1) return false;\n          if (node.getAttribute && (\n            node.getAttribute('data-codex-handle') ||\n            node.getAttribute('data-codex-edit') ||\n            node.getAttribute('data-codex-edit-text') ||\n            node.getAttribute('data-codex-month-line') ||\n            node.getAttribute('data-codex-month-label') ||\n            node.id === SCRIPT_ID + '-drag-line'\n          )) return false;\n          return true;\n        });\n      });\n      if (shouldRefresh) scheduleBindGantt();\n    });\n    ganttObserver.observe(body, { childList: true, subtree: true });\n  }\n\n  function bindStandardRedrawEvents() {\n    if (document.body.dataset.codexGanttRedrawBound) return;\n    document.body.dataset.codexGanttRedrawBound = '1';\n    $(document).ajaxComplete(function () {\n      scheduleBindGantt();\n    });\n    $(window).on('resize.' + SCRIPT_ID, function () {\n      scheduleBindGantt();\n    });\n    $(document).on('click.' + SCRIPT_ID, '#ViewModeContainer button,#ViewModeContainer a,#GanttCommands button,#GanttCommands a,.command-left,.command-right', function () {\n      window.setTimeout(scheduleBindGantt, 250);\n    });\n  }\n\n  function bindGantt() {\n    stopGanttObserver();\n    isBindingGantt = true;\n\n    try {\n      ensureDragHelpers();\n      ensureEditModal();\n      bindStandardRedrawEvents();\n\n      var data = rows();\n      var byId = {};\n      data.forEach(function (row) { byId[row.Id] = row; });\n      var svg = document.getElementById('Gantt');\n      if (!svg || !data.length) return;\n\n      var period = Math.max(1, Number($('#GanttPeriod').text() || $('#GanttPeriod').val() || 1));\n      var scale = standardScale(period);\n      var width = Math.max(scale.right, scale.width);\n      var dayWidth = Math.max(1, scale.dayWidth);\n      var bodyBox = $('#GanttBody').get(0).getBoundingClientRect();\n      var selected = findMainBars();\n      ensureMonthGuide();\n      bindHoverDateGuide();\n      addVisibleHandles();\n\n      $('#Gantt [data-codex-edit]').each(function () {\n      var id = Number(this.getAttribute('data-id'));\n      if (!id || this.dataset.codexEditBound) return;\n      this.dataset.codexEditBound = '1';\n      this.addEventListener('click', function (ev) {\n        ev.preventDefault();\n        ev.stopPropagation();\n        openEditModal(id);\n      });\n    });\n\n      $('#Gantt [data-id]').not('[data-codex-edit-icon]').each(function () {\n      var el = this;\n      var id = Number(el.getAttribute('data-id'));\n      if (!id || !byId[id] || el.dataset.codexBound) return;\n      el.dataset.codexBound = '1';\n\n      el.addEventListener('dblclick', function (ev) {\n        ev.preventDefault();\n        ev.stopPropagation();\n        openEditModal(id);\n      });\n\n      el.addEventListener('click', function (ev) {\n        if (el.getAttribute('data-codex-edit')) return;\n        ev.preventDefault();\n        ev.stopPropagation();\n        if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();\n      }, true);\n\n      el.addEventListener('mousedown', function (ev) {\n        if (ev.button !== 0 || el.getAttribute('data-codex-edit')) return;\n        ev.preventDefault();\n        ev.stopPropagation();\n\n        var handleMode = el.getAttribute('data-codex-handle');\n        var mode = handleMode || 'move';\n        var modeText = mode === 'move' ? '期間移動' : (mode === 'start' ? '開始日変更' : '完了日変更');\n        var startX = ev.clientX;\n        var original = byId[id];\n        var line = $('#' + SCRIPT_ID + '-drag-line');\n        var tip = $('#' + SCRIPT_ID + '-drag-tip');\n        var moving = previewElements(id);\n        var appliedPreviewDx = 0;\n\n        el.style.cursor = 'grabbing';\n\n        function calc(days) {\n          var start = original.StartTime;\n          var completion = original.DisplayCompletionTime || original.CompletionTime;\n          if (mode === 'move') {\n            start = addDays(start, days);\n            completion = addDays(completion, days);\n          } else if (mode === 'start') {\n            start = addDays(start, days);\n          } else {\n            completion = addDays(completion, days);\n          }\n          return { StartTime: start, CompletionTime: completion };\n        }\n\n        function setPreview(dx) {\n          var delta = dx - appliedPreviewDx;\n          if (!delta) return;\n          moving.forEach(function (node) { resizeElement(node, delta, mode); });\n          appliedPreviewDx = dx;\n        }\n\n        function render(moveEv) {\n          var rawDx = moveEv.clientX - startX;\n          var days = Math.round(rawDx / dayWidth);\n          var snapDx = days * dayWidth;\n          var next = calc(days);\n          var lineX = Math.max(0, Math.min(bodyBox.width, (startX - bodyBox.left) + snapDx));\n          line.css({ left: lineX + 'px', display: 'block' });\n          tip.text(modeText + '\\n開始: ' + next.StartTime + '\\n完了: ' + next.CompletionTime)\n             .css({ left: (moveEv.clientX + 12) + 'px', top: (moveEv.clientY + 12) + 'px', whiteSpace: 'pre', display: 'block' });\n          setPreview(snapDx);\n        }\n\n        function move(moveEv) { render(moveEv); }\n        function up(upEv) {\n          document.removeEventListener('mousemove', move);\n          document.removeEventListener('mouseup', up);\n          el.style.cursor = '';\n          line.hide();\n          tip.hide();\n\n          var days = Math.round((upEv.clientX - startX) / dayWidth);\n          var snapDx = days * dayWidth;\n          setPreview(snapDx);\n          if (!days) {\n            setPreview(0);\n            return;\n          }\n\n          var next = calc(days);\n          try {\n            if (parseDate(next.StartTime) > parseDate(next.CompletionTime)) {\n              setPreview(0);\n              showMessage('alert-error', '開始日が完了日を超える変更はできません。');\n              return;\n            }\n          } catch (e) {\n            setPreview(0);\n            showMessage('alert-error', e.message);\n            return;\n          }\n\n          apiUpdateRecord(id, next, {\n            done: function () {\n              original.StartTime = next.StartTime;\n              original.CompletionTime = next.CompletionTime;\n              original.DisplayCompletionTime = next.CompletionTime;\n              try {\n                updateGanttJsonRecord(id, next).forEach(function (change) {\n                  if (Number(change.id) !== Number(id)) {\n                    applyDateDeltaToElements(change, dayWidth);\n                  }\n                });\n              } catch (e) {\n                showMessage('alert-error', e.message);\n                return;\n              }\n              window.setTimeout(scheduleBindGantt, DRAG_SAVE_REBIND_MS);\n            },\n            fail: function () {\n              setPreview(0);\n            }\n          });\n        }\n\n        render(ev);\n        document.addEventListener('mousemove', move);\n        document.addEventListener('mouseup', up);\n      });\n      });\n    } finally {\n      isBindingGantt = false;\n      window.setTimeout(observeGanttChanges, 0);\n    }\n  }\n\n  var original = $p.events.on_gantt_load;\n  $p.events.on_gantt_load = function () {\n    if (typeof original === 'function') original.apply(this, arguments);\n    setTimeout(bindGantt, 0);\n  };\n  $(bindGantt);\n}());",
+            "Id": 1
+          }
+        ],
+        "NoDisplayIfReadOnly": false,
+        "NotInheritPermissionsWhenCreatingSite": false
+      },
+      "Publish": false,
+      "DisableCrossSearch": false,
+      "Comments": []
+    },
+    {
+      "TenantId": 1,
+      "SiteId": 552,
+      "Title": "案件",
+      "SiteName": "",
+      "SiteGroupName": "",
+      "Body": "",
+      "GridGuide": "",
+      "EditorGuide": "",
+      "CalendarGuide": "",
+      "CrosstabGuide": "",
+      "GanttGuide": "",
+      "BurnDownGuide": "",
+      "TimeSeriesGuide": "",
+      "AnalyGuide": "",
+      "KambanGuide": "",
+      "ImageLibGuide": "",
+      "ReferenceType": "Issues",
+      "ParentId": 549,
+      "InheritPermission": 549,
+      "SiteSettings": {
+        "Version": 1.017,
+        "ReferenceType": "Issues",
+        "GridColumns": [
+          "IssueId",
+          "Title",
+          "ClassA",
+          "StartTime",
+          "CompletionTime",
+          "ProgressRate",
+          "Status",
+          "Manager",
+          "Owner",
+          "UpdatedTime"
+        ],
+        "EditorColumnHash": {
+          "General": [
+            "IssueId",
+            "Ver",
+            "Title",
+            "Body",
+            "ClassA",
+            "StartTime",
+            "CompletionTime",
+            "ProgressRate",
+            "Status",
+            "Manager",
+            "Owner",
+            "Comments"
+          ]
+        },
+        "Columns": [
+          {
+            "ColumnName": "ClassA",
+            "LabelText": "部門目標",
+            "ChoicesText": "[[550]]",
+            "Link": true,
+            "SearchType": "PartialMatch"
+          }
+        ],
+        "Links": [
+          {
+            "ColumnName": "ClassA",
+            "SiteId": 550
+          }
+        ],
+        "Scripts": [
+          {
+            "Title": "案件別ガントD&Dポップアップ編集",
+            "Gantt": true,
+            "Body": "(function () {\n  'use strict';\n\n  /*\n   * ガントUX拡張\n   * 公開場所：https://github.com/aToy0m0/pleasanter-my-script\n   *\n   * コピー利用時の注意:\n   * - このクライアントスクリプトは、ガントチャートを有効にした別サイトへコピーして使う想定です。\n   * - このスクリプト内には SiteId、親 SiteId、API キー、特定テーブルの参照 ID は固定していません。\n   * - コピー先サイトには Pleasanter 標準のガント DOM が必要です:\n   *   #Gantt、#GanttBody、#GanttJson、#GanttMinDate、#GanttPeriod。\n   * - レコード側には StartTime / CompletionTime が必要です。\n   * - 編集は標準の /items/{IssueId} を iframe で開きます。\n   *   URL 形式が異なる環境だけ EDIT_PATH_PREFIX を変更してください。\n   * - 非常に短いバーでも開始/終了ハンドルを表示したい場合は SHORT_BAR_HANDLE_MIN_WIDTH を小さくしてください。\n   * - 成功メッセージの表示時間や、ドラッグ保存後の補助 UI 再生成タイミングを変える場合は、\n   *   SUCCESS_MESSAGE_VISIBLE_MS と DRAG_SAVE_REBIND_MS を変更してください。\n   */\n  var SCRIPT_ID = 'codex-gantt-ux';\n  var DAY_MS = 86400000;\n  var EDIT_PATH_PREFIX = '/items/';\n  var SUCCESS_MESSAGE_VISIBLE_MS = 1000;\n  var DRAG_SAVE_REBIND_MS = 80;\n  var SHORT_BAR_HANDLE_MIN_WIDTH = 16;\n  var IFRAME_SAVE_POLL_INTERVAL_MS = 500;\n  var IFRAME_SAVE_POLL_MAX_TRIES = 30;\n  var REDRAW_DEBOUNCE_MS = 80;\n  var pendingIframeSave = false;\n  var iframeSavePollTimer = null;\n  var ganttRefreshTimer = null;\n  var ganttObserver = null;\n  var isBindingGantt = false;\n\n  function showMessage(css, text) {\n    if (css === 'alert-success') {\n      $('#Message .body.alert-success').parent().remove();\n    }\n    $p.setMessage('#Message', JSON.stringify({ Css: css, Text: text }));\n    if (css === 'alert-success') {\n      window.setTimeout(function () {\n        $('#Message .body.alert-success').parent().remove();\n      }, SUCCESS_MESSAGE_VISIBLE_MS);\n    }\n  }\n\n  function parseDate(value) {\n    if (value instanceof Date) return new Date(value.getFullYear(), value.getMonth(), value.getDate());\n    var text = String(value || '').slice(0, 10).replace(/-/g, '/');\n    var parts = text.split('/').map(Number);\n    if (parts.length !== 3 || parts.some(isNaN)) throw new Error('日付形式が不正です: ' + value);\n    return new Date(parts[0], parts[1] - 1, parts[2]);\n  }\n\n  function formatDate(date) {\n    var y = date.getFullYear();\n    var m = String(date.getMonth() + 1).padStart(2, '0');\n    var d = String(date.getDate()).padStart(2, '0');\n    return y + '/' + m + '/' + d;\n  }\n\n  function addDays(value, days) {\n    var date = parseDate(value);\n    date.setDate(date.getDate() + days);\n    return formatDate(date);\n  }\n\n  function daysBetween(start, end) {\n    return Math.round((parseDate(end).getTime() - parseDate(start).getTime()) / DAY_MS);\n  }\n\n  function addMonths(date, months) {\n    return new Date(date.getFullYear(), date.getMonth() + months, 1);\n  }\n\n  function monthLabel(date) {\n    return date.getFullYear() + '年' + (date.getMonth() + 1) + '月';\n  }\n\n  function rows() {\n    try {\n      return JSON.parse($('#GanttJson').val() || '[]').filter(function (row) { return row.Id > 0; });\n    } catch (e) {\n      showMessage('alert-error', 'ガントデータの読み取りに失敗しました: ' + e.message);\n      return [];\n    }\n  }\n\n  function rowId(row) {\n    if (!row) return null;\n    var value = row.Id;\n    if (value === undefined || value === null) value = row.IssueId;\n    if (value === undefined || value === null) value = row.ResultId;\n    var number = Number(value);\n    return isFinite(number) ? number : null;\n  }\n\n  function rowTitle(row) {\n    return String((row && (row.Title || row.ItemTitle)) || '');\n  }\n\n  function rowGroup(row) {\n    return String((row && row.GroupBy) || '');\n  }\n\n  function rowKey(row, index) {\n    var id = rowId(row);\n    if (id === 0) return 'summary:' + rowGroup(row) + ':' + index;\n    return 'id:' + id;\n  }\n\n  function keyValue(value) {\n    if (value === undefined || value === null || String(value) === '') return '';\n    if (typeof value === 'object') {\n      var candidates = [value.Id, value.IssueId, value.ResultId, value.Title, value.ItemTitle];\n      for (var i = 0; i < candidates.length; i += 1) {\n        if (candidates[i] !== undefined && candidates[i] !== null && String(candidates[i]) !== '') return String(candidates[i]);\n      }\n      return '';\n    }\n    return String(value);\n  }\n\n  function parentKey(row) {\n    if (!row) return '';\n    var candidates = [\n      row.ParentId,\n      row.ParentID,\n      row.Parent,\n      row.ClassA,\n      row.ClassHash && row.ClassHash.ClassA\n    ];\n    for (var i = 0; i < candidates.length; i += 1) {\n      var value = keyValue(candidates[i]);\n      if (value) return value;\n    }\n    return '';\n  }\n\n  function snapshotDates(row) {\n    return {\n      StartTime: row.StartTime,\n      CompletionTime: row.CompletionTime,\n      DisplayCompletionTime: row.DisplayCompletionTime\n    };\n  }\n\n  function datesChanged(before, after) {\n    return String(before.StartTime || '') !== String(after.StartTime || '') ||\n      String(before.CompletionTime || '') !== String(after.CompletionTime || '') ||\n      String(before.DisplayCompletionTime || '') !== String(after.DisplayCompletionTime || '');\n  }\n\n  function recalculateParentDates(data) {\n    var maxPasses = data.length + 1;\n    for (var pass = 0; pass < maxPasses; pass += 1) {\n      var changed = false;\n      data.forEach(function (parent) {\n        var parentId = rowId(parent);\n        var title = rowTitle(parent);\n        var children = data.filter(function (row) {\n          if (row === parent || !row.StartTime || !row.CompletionTime) return false;\n          if (parentId === 0) {\n            var group = rowGroup(parent);\n            if (group) return rowId(row) > 0 && rowGroup(row) === group;\n            return rowId(row) > 0;\n          }\n          var key = parentKey(row);\n          if (!key) return false;\n          return String(parentId) === key || title === key;\n        });\n        if (!children.length) return;\n\n        var minStart = null;\n        var maxCompletion = null;\n        children.forEach(function (child) {\n          var start = parseDate(child.StartTime);\n          var completion = parseDate(child.DisplayCompletionTime || child.CompletionTime);\n          if (!minStart || start < minStart) minStart = start;\n          if (!maxCompletion || completion > maxCompletion) maxCompletion = completion;\n        });\n        var nextStart = formatDate(minStart);\n        var nextCompletion = formatDate(maxCompletion);\n        if (String(parent.StartTime || '') !== nextStart ||\n            String(parent.CompletionTime || '') !== nextCompletion ||\n            String(parent.DisplayCompletionTime || '') !== nextCompletion) {\n          parent.StartTime = nextStart;\n          parent.CompletionTime = nextCompletion;\n          parent.DisplayCompletionTime = nextCompletion;\n          changed = true;\n        }\n      });\n      if (!changed) break;\n    }\n  }\n\n  function updateGanttJsonRecord(id, next) {\n    var field = $('#GanttJson');\n    if (!field.length) return [];\n    var data;\n    try {\n      data = JSON.parse(field.val() || '[]');\n    } catch (e) {\n      throw new Error('保存後のガントデータ更新に失敗しました: ' + e.message);\n    }\n    var beforeById = {};\n    data.forEach(function (row, index) {\n      var idValue = rowId(row);\n      if (idValue !== null) beforeById[rowKey(row, index)] = snapshotDates(row);\n    });\n    var found = false;\n    data.forEach(function (row) {\n      if (rowId(row) !== Number(id)) return;\n      row.StartTime = next.StartTime;\n      row.CompletionTime = next.CompletionTime;\n      row.DisplayCompletionTime = next.CompletionTime;\n      found = true;\n    });\n    if (!found) {\n      throw new Error('保存後のガントデータ更新対象が見つかりません: ' + id);\n    }\n    recalculateParentDates(data);\n    field.val(JSON.stringify(data));\n    return data.map(function (row, index) {\n      var idValue = rowId(row);\n      var key = rowKey(row, index);\n      return {\n        id: idValue,\n        groupBy: rowGroup(row),\n        summaryIndex: idValue === 0 ? data.slice(0, index + 1).filter(function (candidate) { return rowId(candidate) === 0; }).length - 1 : null,\n        before: beforeById[key],\n        after: snapshotDates(row)\n      };\n    }).filter(function (change) {\n      return change.id !== null && change.before && datesChanged(change.before, change.after);\n    });\n  }\n\n  function apiUpdateRecord(id, data, callbacks) {\n    var payload = $.extend({ ApiVersion: 1.1 }, data);\n    $p.apiUpdate({\n      id: id,\n      data: payload,\n      done: function () {\n        showMessage('alert-success', 'タスクを更新しました。');\n        if (callbacks && typeof callbacks.done === 'function') callbacks.done();\n      },\n      fail: function (res) {\n        showMessage('alert-error', 'タスク更新に失敗しました: ' + JSON.stringify(res));\n        if (callbacks && typeof callbacks.fail === 'function') callbacks.fail(res);\n      }\n    });\n  }\n\n  function ensureStyle() {\n    if ($('#' + SCRIPT_ID + '-style').length) return;\n    $('<style/>', { id: SCRIPT_ID + '-style', text: [\n      '.' + SCRIPT_ID + '-drag-line{position:absolute;top:0;bottom:0;width:3px;background:#2563eb;border-left:1px dashed #fff;border-right:1px dashed #fff;z-index:12;pointer-events:none;display:none;}',\n      '.' + SCRIPT_ID + '-drag-label{position:absolute;top:6px;transform:translateX(8px);background:#2563eb;color:#fff;border-radius:3px;padding:2px 6px;font-size:11px;line-height:1.3;white-space:nowrap;}',\n      '.' + SCRIPT_ID + '-drag-tip{position:fixed;z-index:10000;background:#1f2937;color:#fff;border-radius:4px;padding:7px 9px;font-size:12px;line-height:1.45;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none;display:none;}',\n      '.' + SCRIPT_ID + '-hover-line{position:absolute;top:0;bottom:0;width:2px;background:#0f766e;z-index:11;pointer-events:none;display:none;}',\n      '.' + SCRIPT_ID + '-hover-tip{position:fixed;z-index:10000;background:#0f766e;color:#fff;border-radius:4px;padding:5px 7px;font-size:12px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.22);pointer-events:none;display:none;white-space:nowrap;}',\n      '#Gantt [data-codex-grippable=\"1\"]{stroke:#0b74de;stroke-width:1.5px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25));cursor:grab;}',\n      '#Gantt text[data-id]{cursor:grab;}',\n      '#Gantt [data-codex-handle]{cursor:ew-resize;}',\n      '#Gantt [data-codex-edit]{cursor:pointer;}',\n      '#' + SCRIPT_ID + '-modal{display:none;position:fixed;inset:5vh 5vw;z-index:10001;background:#fff;border:1px solid #9aa4b2;box-shadow:0 8px 28px rgba(0,0,0,.32);}',\n      '#' + SCRIPT_ID + '-modal-head{height:42px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #d5dbe1;background:#f8f9fa;font-weight:600;}',\n      '#' + SCRIPT_ID + '-modal iframe{width:100%;height:calc(100% - 43px);border:0;}',\n      '#' + SCRIPT_ID + '-modal-close{min-width:72px;}',\n      '#' + SCRIPT_ID + '-backdrop{display:none;position:fixed;inset:0;z-index:10000;background:rgba(17,24,39,.35);}'\n    ].join('\\n') }).appendTo('head');\n  }\n\n  function ensureDragHelpers() {\n    ensureStyle();\n    if (!$('#' + SCRIPT_ID + '-drag-line').length) {\n      var line = $('<div/>', { id: SCRIPT_ID + '-drag-line', class: SCRIPT_ID + '-drag-line' });\n      line.append($('<div/>', { class: SCRIPT_ID + '-drag-label', text: '変更先' }));\n      $('#GanttBody').css('position', 'relative').append(line);\n    }\n    if (!$('#' + SCRIPT_ID + '-drag-tip').length) {\n      $('body').append($('<div/>', { id: SCRIPT_ID + '-drag-tip', class: SCRIPT_ID + '-drag-tip' }));\n    }\n    if (!$('#' + SCRIPT_ID + '-hover-line').length) {\n      $('#GanttBody').append($('<div/>', { id: SCRIPT_ID + '-hover-line', class: SCRIPT_ID + '-hover-line' }));\n    }\n    if (!$('#' + SCRIPT_ID + '-hover-tip').length) {\n      $('body').append($('<div/>', { id: SCRIPT_ID + '-hover-tip', class: SCRIPT_ID + '-hover-tip' }));\n    }\n  }\n\n  function ensureEditModal() {\n    ensureStyle();\n    if ($('#' + SCRIPT_ID + '-modal').length) return;\n    $('body').append($('<div/>', { id: SCRIPT_ID + '-backdrop' }));\n    var modal = $('<div/>', { id: SCRIPT_ID + '-modal' });\n    var head = $('<div/>', { id: SCRIPT_ID + '-modal-head' });\n    head.append($('<span/>', { text: 'タスク編集' }));\n    head.append($('<button/>', {\n      id: SCRIPT_ID + '-modal-close',\n      type: 'button',\n      class: 'button button-icon',\n      text: '閉じる'\n    }).on('click', closeEditModal));\n    modal.append(head);\n    modal.append($('<iframe/>', { id: SCRIPT_ID + '-iframe', title: 'タスク編集' }).on('load', handleIframeLoad));\n    $('body').append(modal);\n  }\n\n  function openEditModal(id) {\n    ensureEditModal();\n    pendingIframeSave = false;\n    stopIframeSavePoll();\n    $('#' + SCRIPT_ID + '-iframe').attr('src', EDIT_PATH_PREFIX + id);\n    $('#' + SCRIPT_ID + '-backdrop').show();\n    $('#' + SCRIPT_ID + '-modal').show();\n  }\n\n  function closeEditModal() {\n    stopIframeSavePoll();\n    $('#' + SCRIPT_ID + '-modal').hide();\n    $('#' + SCRIPT_ID + '-backdrop').hide();\n    $('#' + SCRIPT_ID + '-iframe').attr('src', 'about:blank');\n    window.location.reload();\n  }\n\n  function stopIframeSavePoll() {\n    if (iframeSavePollTimer) {\n      clearInterval(iframeSavePollTimer);\n      iframeSavePollTimer = null;\n    }\n  }\n\n  function isSaveControl(target) {\n    var control = target && target.closest ? target.closest('button,input[type=\"button\"],input[type=\"submit\"],a') : null;\n    if (!control) return false;\n    var text = String(control.textContent || control.value || control.id || control.name || '');\n    return /保存|更新|作成|Update|Create|Save/i.test(text);\n  }\n\n  function iframeHasSaveSuccess(doc) {\n    var text = doc && doc.body ? doc.body.innerText || '' : '';\n    if (/失敗|エラー|不正|入力してください|必須|確認してください/.test(text)) return false;\n    return /更新しました|保存しました|作成しました|完了しました/.test(text);\n  }\n\n  function maybeCloseAfterIframeSave() {\n    var iframe = document.getElementById(SCRIPT_ID + '-iframe');\n    if (!pendingIframeSave || !iframe || iframe.getAttribute('src') === 'about:blank') return false;\n    var doc;\n    try {\n      doc = iframe.contentDocument || iframe.contentWindow.document;\n    } catch (e) {\n      showMessage('alert-error', '編集 iframe の内容にアクセスできないため、保存完了を自動検知できません: ' + e.message);\n      stopIframeSavePoll();\n      return false;\n    }\n    if (iframeHasSaveSuccess(doc)) {\n      pendingIframeSave = false;\n      stopIframeSavePoll();\n      $('#' + SCRIPT_ID + '-modal').hide();\n      $('#' + SCRIPT_ID + '-backdrop').hide();\n      $('#' + SCRIPT_ID + '-iframe').attr('src', 'about:blank');\n      window.location.reload();\n      return true;\n    }\n    return false;\n  }\n\n  function startIframeSavePoll() {\n    stopIframeSavePoll();\n    var tries = 0;\n    iframeSavePollTimer = setInterval(function () {\n      tries += 1;\n      if (maybeCloseAfterIframeSave() || tries >= IFRAME_SAVE_POLL_MAX_TRIES) stopIframeSavePoll();\n    }, IFRAME_SAVE_POLL_INTERVAL_MS);\n  }\n\n  function handleIframeLoad() {\n    var iframe = document.getElementById(SCRIPT_ID + '-iframe');\n    if (!iframe || iframe.getAttribute('src') === 'about:blank') return;\n    var doc;\n    try {\n      doc = iframe.contentDocument || iframe.contentWindow.document;\n    } catch (e) {\n      showMessage('alert-error', '編集 iframe の内容にアクセスできないため、保存完了を自動検知できません: ' + e.message);\n      return;\n    }\n    if (!doc || !doc.body) return;\n    if (!doc.body.dataset.codexSaveWatcher) {\n      doc.body.dataset.codexSaveWatcher = '1';\n      doc.addEventListener('click', function (ev) {\n        if (isSaveControl(ev.target)) {\n          pendingIframeSave = true;\n          startIframeSavePoll();\n        }\n      }, true);\n      doc.addEventListener('submit', function () {\n        pendingIframeSave = true;\n        startIframeSavePoll();\n      }, true);\n    }\n    maybeCloseAfterIframeSave();\n  }\n\n  function svgNode(name, attrs) {\n    var node = document.createElementNS('http://www.w3.org/2000/svg', name);\n    Object.keys(attrs).forEach(function (key) { node.setAttribute(key, attrs[key]); });\n    return node;\n  }\n\n  function appendTitle(node, text) {\n    var title = svgNode('title', {});\n    title.textContent = text;\n    node.appendChild(title);\n    return node;\n  }\n\n  function numericAttr(el, attr) {\n    var value = parseFloat(el.getAttribute(attr) || '');\n    return isFinite(value) ? value : null;\n  }\n\n  function parseVerticalGridX(path) {\n    var d = path.getAttribute('d') || '';\n    var match = d.match(/^M(-?\\d+(?:\\.\\d+)?),10L\\1,/);\n    return match ? Number(match[1]) : null;\n  }\n\n  function standardScale(period) {\n    var xs = $('#Gantt path').toArray()\n      .map(parseVerticalGridX)\n      .filter(function (x) { return x !== null && isFinite(x); })\n      .sort(function (a, b) { return a - b; });\n    if (xs.length >= 2) {\n      var left = xs[0];\n      var right = xs[xs.length - 1];\n      return {\n        left: left,\n        right: right,\n        width: right - left,\n        dayWidth: (right - left) / Math.max(1, period)\n      };\n    }\n    var svg = document.getElementById('Gantt');\n    var fallbackWidth = svg ? svg.getBoundingClientRect().width : 0;\n    return {\n      left: 0,\n      right: fallbackWidth,\n      width: fallbackWidth,\n      dayWidth: Math.max(1, fallbackWidth / Math.max(1, period))\n    };\n  }\n\n  function chartStartDate() {\n    var value = $('#GanttMinDate').val() || $('#GanttStartDate').val();\n    return value ? parseDate(value) : null;\n  }\n\n  function moveElement(el, dx) {\n    ['x', 'x1', 'x2', 'cx'].forEach(function (attr) {\n      var value = numericAttr(el, attr);\n      if (value !== null) el.setAttribute(attr, String(value + dx));\n    });\n    var points = el.getAttribute('points');\n    if (points) {\n      el.setAttribute('points', points.replace(/(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)/g, function (_, x, y) {\n        return (Number(x) + dx) + ',' + y;\n      }));\n    }\n  }\n\n  function findMainBars() {\n    var selected = {};\n    $('#Gantt rect[data-id]').not('[data-codex-handle],[data-codex-edit]').each(function () {\n      var id = Number(this.getAttribute('data-id'));\n      var w = numericAttr(this, 'width') || 0;\n      var h = numericAttr(this, 'height') || 0;\n      if (!id || w < 1 || h < 6) return;\n      if (!selected[id] || w > selected[id].w) selected[id] = { el: this, w: w, h: h };\n    });\n    return selected;\n  }\n\n  function previewElements(id) {\n    return $('#Gantt [data-id=\"' + id + '\"]').toArray();\n  }\n\n  function previewSummaryElements(summaryIndex) {\n    var groups = {};\n    $('#Gantt [data-id=\"0\"]').each(function () {\n      var y = numericAttr(this, 'y');\n      if (y === null) return;\n      var tag = this.tagName.toLowerCase();\n      var rowY = tag === 'text' ? y - 16 : y;\n      var key = String(Math.round(rowY * 1000) / 1000);\n      groups[key] = groups[key] || [];\n      groups[key].push(this);\n    });\n    var keys = Object.keys(groups).sort(function (a, b) { return Number(a) - Number(b); });\n    return groups[keys[summaryIndex]] || [];\n  }\n\n  function resizeElement(el, dx, mode) {\n    var handle = el.getAttribute('data-codex-handle');\n    var isEdit = el.getAttribute('data-codex-edit') || el.getAttribute('data-codex-edit-icon');\n    var isGenerated = handle || isEdit;\n    var tag = el.tagName.toLowerCase();\n\n    if (mode === 'move') {\n      moveElement(el, dx);\n      return;\n    }\n    if (mode === 'start') {\n      if (handle === 'end') return;\n      if (isEdit || handle === 'start' || tag === 'text') {\n        moveElement(el, dx);\n        return;\n      }\n      if (!isGenerated && tag === 'rect') {\n        var x = numericAttr(el, 'x');\n        var width = numericAttr(el, 'width');\n        if (x !== null) el.setAttribute('x', String(x + dx));\n        if (width !== null) el.setAttribute('width', String(Math.max(1, width - dx)));\n      }\n      return;\n    }\n    if (mode === 'end') {\n      if (handle === 'end') {\n        moveElement(el, dx);\n        return;\n      }\n      if (!isGenerated && tag === 'rect') {\n        var endWidth = numericAttr(el, 'width');\n        if (endWidth !== null) el.setAttribute('width', String(Math.max(1, endWidth + dx)));\n      }\n    }\n  }\n\n  function applyDateDeltaToElements(change, dayWidth) {\n    var id = change.id;\n    var before = change.before;\n    var after = change.after;\n    var startDx = daysBetween(before.StartTime, after.StartTime) * dayWidth;\n    var beforeEnd = before.DisplayCompletionTime || before.CompletionTime;\n    var afterEnd = after.DisplayCompletionTime || after.CompletionTime;\n    var endDx = daysBetween(beforeEnd, afterEnd) * dayWidth;\n    if (!startDx && !endDx) return;\n    var nodes = Number(id) === 0 ? previewSummaryElements(change.summaryIndex) : previewElements(id);\n    nodes.forEach(function (node) {\n      if (startDx) resizeElement(node, startDx, 'start');\n      if (endDx) resizeElement(node, endDx, 'end');\n    });\n  }\n\n  function clearGeneratedHandles() {\n    $('#Gantt [data-codex-handle], #Gantt [data-codex-edit], #Gantt [data-codex-edit-icon]').remove();\n  }\n\n  function clearMonthGuide() {\n    $('#Gantt [data-codex-month-line], #Gantt [data-codex-month-label]').remove();\n    $('#' + SCRIPT_ID + '-month-guide').remove();\n  }\n\n  function ensureMonthGuide() {\n    clearMonthGuide();\n  }\n\n  function bindHoverDateGuide() {\n    var body = $('#GanttBody');\n    var svg = $('#Gantt');\n    var line = $('#' + SCRIPT_ID + '-hover-line');\n    var tip = $('#' + SCRIPT_ID + '-hover-tip');\n    if (!body.length || !svg.length || !line.length || !tip.length) return;\n    body.off('mousemove.' + SCRIPT_ID + ' mouseleave.' + SCRIPT_ID);\n    body.on('mousemove.' + SCRIPT_ID, function (ev) {\n      var period = Math.max(1, Number($('#GanttPeriod').text() || $('#GanttPeriod').val() || 1));\n      var scale = standardScale(period);\n      var start = chartStartDate();\n      if (!start) {\n        line.hide();\n        tip.hide();\n        return;\n      }\n      var target = ev.target;\n      if (target && target.closest && target.closest('[data-id]')) {\n        line.hide();\n        tip.hide();\n        return;\n      }\n      var svgBox = svg.get(0).getBoundingClientRect();\n      var bodyBox = body.get(0).getBoundingClientRect();\n      var x = ev.clientX - svgBox.left;\n      if (x < scale.left || x > scale.right) {\n        line.hide();\n        tip.hide();\n        return;\n      }\n      var days = Math.max(0, Math.min(period, Math.round((x - scale.left) / scale.dayWidth)));\n      var snapX = scale.left + (days * scale.dayWidth);\n      var date = addDays(start, days);\n      line.css({ left: (svgBox.left - bodyBox.left + snapX) + 'px', display: 'block' });\n      tip.text(date).css({ left: (ev.clientX + 12) + 'px', top: (ev.clientY + 12) + 'px', display: 'block' });\n    });\n    body.on('mouseleave.' + SCRIPT_ID, function () {\n      line.hide();\n      tip.hide();\n    });\n  }\n\n  function addVisibleHandles() {\n    var g = document.getElementById('Gantt');\n    if (!g) return;\n    clearGeneratedHandles();\n    var selected = findMainBars();\n    Object.keys(selected).forEach(function (idText) {\n      var id = Number(idText);\n      var bar = selected[id].el;\n      var x = numericAttr(bar, 'x');\n      var y = numericAttr(bar, 'y');\n      var w = numericAttr(bar, 'width');\n      var h = numericAttr(bar, 'height');\n      if (x === null || y === null || w === null || h === null) return;\n      bar.setAttribute('data-codex-grippable', '1');\n      appendTitle(bar, 'バー本体をドラッグ: 期間移動 / 左右端: 開始日・完了日変更 / 編集ボタンまたはダブルクリック: 編集');\n      if (w >= SHORT_BAR_HANDLE_MIN_WIDTH) {\n        g.appendChild(appendTitle(svgNode('rect', {\n          x: x - 3, y: y + 2, width: 7, height: Math.max(8, h - 4), rx: 2,\n          fill: '#fff', stroke: '#0b74de', 'stroke-width': 1.5,\n          'data-id': id, 'data-codex-handle': 'start'\n        }), '開始日を変更'));\n        g.appendChild(appendTitle(svgNode('rect', {\n          x: x + w - 4, y: y + 2, width: 7, height: Math.max(8, h - 4), rx: 2,\n          fill: '#fff', stroke: '#0b74de', 'stroke-width': 1.5,\n          'data-id': id, 'data-codex-handle': 'end'\n        }), '完了日を変更'));\n      }\n      g.appendChild(appendTitle(svgNode('rect', {\n        x: Math.max(0, x - 24), y: y + Math.max(0, (h / 2) - 8), width: 18, height: 16, rx: 3,\n        fill: '#0f766e', stroke: '#0f766e', 'stroke-width': 1.4,\n        'data-id': id, 'data-codex-edit': '1'\n      }), '編集'));\n      g.appendChild(svgNode('text', {\n        x: Math.max(0, x - 15), y: y + (h / 2) + 4, 'text-anchor': 'middle',\n        fill: '#fff', 'font-size': '13', 'font-weight': '700',\n        'data-id': id, 'data-codex-edit-icon': '1', 'pointer-events': 'none'\n      })).textContent = '✎';\n    });\n  }\n\n  function stopGanttObserver() {\n    if (ganttObserver) {\n      ganttObserver.disconnect();\n      ganttObserver = null;\n    }\n  }\n\n  function scheduleBindGantt() {\n    if (isBindingGantt) return;\n    if (ganttRefreshTimer) clearTimeout(ganttRefreshTimer);\n    ganttRefreshTimer = window.setTimeout(function () {\n      ganttRefreshTimer = null;\n      bindGantt();\n    }, REDRAW_DEBOUNCE_MS);\n  }\n\n  function observeGanttChanges() {\n    stopGanttObserver();\n    var body = document.getElementById('GanttBody');\n    if (!body || typeof MutationObserver !== 'function') return;\n    ganttObserver = new MutationObserver(function (mutations) {\n      if (isBindingGantt) return;\n      var shouldRefresh = mutations.some(function (mutation) {\n        var nodes = Array.prototype.slice.call(mutation.addedNodes || []).concat(Array.prototype.slice.call(mutation.removedNodes || []));\n        return nodes.some(function (node) {\n          if (!node || node.nodeType !== 1) return false;\n          if (node.getAttribute && (\n            node.getAttribute('data-codex-handle') ||\n            node.getAttribute('data-codex-edit') ||\n            node.getAttribute('data-codex-edit-text') ||\n            node.getAttribute('data-codex-month-line') ||\n            node.getAttribute('data-codex-month-label') ||\n            node.id === SCRIPT_ID + '-drag-line'\n          )) return false;\n          return true;\n        });\n      });\n      if (shouldRefresh) scheduleBindGantt();\n    });\n    ganttObserver.observe(body, { childList: true, subtree: true });\n  }\n\n  function bindStandardRedrawEvents() {\n    if (document.body.dataset.codexGanttRedrawBound) return;\n    document.body.dataset.codexGanttRedrawBound = '1';\n    $(document).ajaxComplete(function () {\n      scheduleBindGantt();\n    });\n    $(window).on('resize.' + SCRIPT_ID, function () {\n      scheduleBindGantt();\n    });\n    $(document).on('click.' + SCRIPT_ID, '#ViewModeContainer button,#ViewModeContainer a,#GanttCommands button,#GanttCommands a,.command-left,.command-right', function () {\n      window.setTimeout(scheduleBindGantt, 250);\n    });\n  }\n\n  function bindGantt() {\n    stopGanttObserver();\n    isBindingGantt = true;\n\n    try {\n      ensureDragHelpers();\n      ensureEditModal();\n      bindStandardRedrawEvents();\n\n      var data = rows();\n      var byId = {};\n      data.forEach(function (row) { byId[row.Id] = row; });\n      var svg = document.getElementById('Gantt');\n      if (!svg || !data.length) return;\n\n      var period = Math.max(1, Number($('#GanttPeriod').text() || $('#GanttPeriod').val() || 1));\n      var scale = standardScale(period);\n      var width = Math.max(scale.right, scale.width);\n      var dayWidth = Math.max(1, scale.dayWidth);\n      var bodyBox = $('#GanttBody').get(0).getBoundingClientRect();\n      var selected = findMainBars();\n      ensureMonthGuide();\n      bindHoverDateGuide();\n      addVisibleHandles();\n\n      $('#Gantt [data-codex-edit]').each(function () {\n      var id = Number(this.getAttribute('data-id'));\n      if (!id || this.dataset.codexEditBound) return;\n      this.dataset.codexEditBound = '1';\n      this.addEventListener('click', function (ev) {\n        ev.preventDefault();\n        ev.stopPropagation();\n        openEditModal(id);\n      });\n    });\n\n      $('#Gantt [data-id]').not('[data-codex-edit-icon]').each(function () {\n      var el = this;\n      var id = Number(el.getAttribute('data-id'));\n      if (!id || !byId[id] || el.dataset.codexBound) return;\n      el.dataset.codexBound = '1';\n\n      el.addEventListener('dblclick', function (ev) {\n        ev.preventDefault();\n        ev.stopPropagation();\n        openEditModal(id);\n      });\n\n      el.addEventListener('click', function (ev) {\n        if (el.getAttribute('data-codex-edit')) return;\n        ev.preventDefault();\n        ev.stopPropagation();\n        if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();\n      }, true);\n\n      el.addEventListener('mousedown', function (ev) {\n        if (ev.button !== 0 || el.getAttribute('data-codex-edit')) return;\n        ev.preventDefault();\n        ev.stopPropagation();\n\n        var handleMode = el.getAttribute('data-codex-handle');\n        var mode = handleMode || 'move';\n        var modeText = mode === 'move' ? '期間移動' : (mode === 'start' ? '開始日変更' : '完了日変更');\n        var startX = ev.clientX;\n        var original = byId[id];\n        var line = $('#' + SCRIPT_ID + '-drag-line');\n        var tip = $('#' + SCRIPT_ID + '-drag-tip');\n        var moving = previewElements(id);\n        var appliedPreviewDx = 0;\n\n        el.style.cursor = 'grabbing';\n\n        function calc(days) {\n          var start = original.StartTime;\n          var completion = original.DisplayCompletionTime || original.CompletionTime;\n          if (mode === 'move') {\n            start = addDays(start, days);\n            completion = addDays(completion, days);\n          } else if (mode === 'start') {\n            start = addDays(start, days);\n          } else {\n            completion = addDays(completion, days);\n          }\n          return { StartTime: start, CompletionTime: completion };\n        }\n\n        function setPreview(dx) {\n          var delta = dx - appliedPreviewDx;\n          if (!delta) return;\n          moving.forEach(function (node) { resizeElement(node, delta, mode); });\n          appliedPreviewDx = dx;\n        }\n\n        function render(moveEv) {\n          var rawDx = moveEv.clientX - startX;\n          var days = Math.round(rawDx / dayWidth);\n          var snapDx = days * dayWidth;\n          var next = calc(days);\n          var lineX = Math.max(0, Math.min(bodyBox.width, (startX - bodyBox.left) + snapDx));\n          line.css({ left: lineX + 'px', display: 'block' });\n          tip.text(modeText + '\\n開始: ' + next.StartTime + '\\n完了: ' + next.CompletionTime)\n             .css({ left: (moveEv.clientX + 12) + 'px', top: (moveEv.clientY + 12) + 'px', whiteSpace: 'pre', display: 'block' });\n          setPreview(snapDx);\n        }\n\n        function move(moveEv) { render(moveEv); }\n        function up(upEv) {\n          document.removeEventListener('mousemove', move);\n          document.removeEventListener('mouseup', up);\n          el.style.cursor = '';\n          line.hide();\n          tip.hide();\n\n          var days = Math.round((upEv.clientX - startX) / dayWidth);\n          var snapDx = days * dayWidth;\n          setPreview(snapDx);\n          if (!days) {\n            setPreview(0);\n            return;\n          }\n\n          var next = calc(days);\n          try {\n            if (parseDate(next.StartTime) > parseDate(next.CompletionTime)) {\n              setPreview(0);\n              showMessage('alert-error', '開始日が完了日を超える変更はできません。');\n              return;\n            }\n          } catch (e) {\n            setPreview(0);\n            showMessage('alert-error', e.message);\n            return;\n          }\n\n          apiUpdateRecord(id, next, {\n            done: function () {\n              original.StartTime = next.StartTime;\n              original.CompletionTime = next.CompletionTime;\n              original.DisplayCompletionTime = next.CompletionTime;\n              try {\n                updateGanttJsonRecord(id, next).forEach(function (change) {\n                  if (Number(change.id) !== Number(id)) {\n                    applyDateDeltaToElements(change, dayWidth);\n                  }\n                });\n              } catch (e) {\n                showMessage('alert-error', e.message);\n                return;\n              }\n              window.setTimeout(scheduleBindGantt, DRAG_SAVE_REBIND_MS);\n            },\n            fail: function () {\n              setPreview(0);\n            }\n          });\n        }\n\n        render(ev);\n        document.addEventListener('mousemove', move);\n        document.addEventListener('mouseup', up);\n      });\n      });\n    } finally {\n      isBindingGantt = false;\n      window.setTimeout(observeGanttChanges, 0);\n    }\n  }\n\n  var original = $p.events.on_gantt_load;\n  $p.events.on_gantt_load = function () {\n    if (typeof original === 'function') original.apply(this, arguments);\n    setTimeout(bindGantt, 0);\n  };\n  $(bindGantt);\n}());",
             "Id": 1
           }
         ],
@@ -918,970 +918,6 @@
             "StartTime": "2026-03-31T15:00:00",
             "CompletionTime": "2027-03-31T15:00:00",
             "Value": 30.0,
-            "UpdatedTime": "2026-06-14T12:59:06"
-          },
-          "Status": {
-            "Value": 200
-          },
-          "Manager": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "Owner": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "Locked": false,
-          "Comments": [],
-          "Creator": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "Updator": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "CreatedTime": {
-            "Value": "2026-06-14T12:59:06",
-            "DisplayValue": "2026-06-14T21:59:06"
-          }
-        }
-      ]
-    },
-    {
-      "Header": [
-        {
-          "SiteId": 552,
-          "SiteTitle": "案件",
-          "Columns": {
-            "IssueId": "ID",
-            "Title": "タイトル",
-            "Body": "内容",
-            "Comments": "コメント",
-            "StartTime": "開始",
-            "CompletionTime": "完了",
-            "ProgressRate": "進捗率",
-            "Status": "状況",
-            "Manager": "管理者",
-            "Owner": "担当者",
-            "ClassA": "部門目標",
-            "Creator": "作成者",
-            "Updator": "更新者",
-            "UpdatedTime": "更新日時"
-          }
-        }
-      ],
-      "Body": [
-        {
-          "ClassHash": {
-            "ClassA": "554"
-          },
-          "NumHash": {},
-          "DateHash": {},
-          "DescriptionHash": {},
-          "CheckHash": {},
-          "SiteId": 552,
-          "IssueId": 583,
-          "Ver": 1,
-          "Title": {
-            "Id": 583,
-            "Ver": 1,
-            "IsHistory": false,
-            "Value": "欠陥検査AI自動化",
-            "DisplayValue": "欠陥検査AI自動化",
-            "ItemTitle": true
-          },
-          "Body": "",
-          "StartTime": "2026-04-04T15:00:00",
-          "CompletionTime": {
-            "Status": {
-              "Value": 200
-            },
-            "UpdatedTime": "2026-06-14T12:59:06",
-            "Value": "2026-07-31T15:00:00",
-            "DisplayValue": "2026-07-31T00:00:00"
-          },
-          "ProgressRate": {
-            "CreatedTime": "2026-06-14T12:59:06",
-            "StartTime": "2026-04-04T15:00:00",
-            "CompletionTime": "2026-07-31T15:00:00",
-            "Value": 40.0,
-            "UpdatedTime": "2026-06-14T12:59:06"
-          },
-          "Status": {
-            "Value": 200
-          },
-          "Manager": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "Owner": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "Locked": false,
-          "Comments": [],
-          "Creator": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "Updator": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "CreatedTime": {
-            "Value": "2026-06-14T12:59:06",
-            "DisplayValue": "2026-06-14T21:59:06"
-          }
-        },
-        {
-          "ClassHash": {
-            "ClassA": "553"
-          },
-          "NumHash": {},
-          "DateHash": {},
-          "DescriptionHash": {},
-          "CheckHash": {},
-          "SiteId": 552,
-          "IssueId": 582,
-          "Ver": 1,
-          "Title": {
-            "Id": 582,
-            "Ver": 1,
-            "IsHistory": false,
-            "Value": "EUV露光プロセス最適化",
-            "DisplayValue": "EUV露光プロセス最適化",
-            "ItemTitle": true
-          },
-          "Body": "",
-          "StartTime": "2026-04-09T15:00:00",
-          "CompletionTime": {
-            "Status": {
-              "Value": 200
-            },
-            "UpdatedTime": "2026-06-14T12:59:06",
-            "Value": "2026-07-15T15:00:00",
-            "DisplayValue": "2026-07-15T00:00:00"
-          },
-          "ProgressRate": {
-            "CreatedTime": "2026-06-14T12:59:06",
-            "StartTime": "2026-04-09T15:00:00",
-            "CompletionTime": "2026-07-15T15:00:00",
-            "Value": 35.0,
-            "UpdatedTime": "2026-06-14T12:59:06"
-          },
-          "Status": {
-            "Value": 200
-          },
-          "Manager": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "Owner": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "Locked": false,
-          "Comments": [],
-          "Creator": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "Updator": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "CreatedTime": {
-            "Value": "2026-06-14T12:59:06",
-            "DisplayValue": "2026-06-14T21:59:06"
-          }
-        },
-        {
-          "ClassHash": {
-            "ClassA": "553"
-          },
-          "NumHash": {},
-          "DateHash": {},
-          "DescriptionHash": {},
-          "CheckHash": {},
-          "SiteId": 552,
-          "IssueId": 581,
-          "Ver": 1,
-          "Title": {
-            "Id": 581,
-            "Ver": 1,
-            "IsHistory": false,
-            "Value": "3nm試作ライン構築",
-            "DisplayValue": "3nm試作ライン構築",
-            "ItemTitle": true
-          },
-          "Body": "",
-          "StartTime": "2026-03-31T15:00:00",
-          "CompletionTime": {
-            "Status": {
-              "Value": 200
-            },
-            "UpdatedTime": "2026-06-14T12:59:06",
-            "Value": "2026-06-30T15:00:00",
-            "DisplayValue": "2026-06-30T00:00:00"
-          },
-          "ProgressRate": {
-            "CreatedTime": "2026-06-14T12:59:06",
-            "StartTime": "2026-03-31T15:00:00",
-            "CompletionTime": "2026-06-30T15:00:00",
-            "Value": 55.0,
-            "UpdatedTime": "2026-06-14T12:59:06"
-          },
-          "Status": {
-            "Value": 200
-          },
-          "Manager": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "Owner": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "Locked": false,
-          "Comments": [],
-          "Creator": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "Updator": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "CreatedTime": {
-            "Value": "2026-06-14T12:59:06",
-            "DisplayValue": "2026-06-14T21:59:06"
-          }
-        },
-        {
-          "ClassHash": {
-            "ClassA": "555"
-          },
-          "NumHash": {},
-          "DateHash": {},
-          "DescriptionHash": {},
-          "CheckHash": {},
-          "SiteId": 552,
-          "IssueId": 580,
-          "Ver": 1,
-          "Title": {
-            "Id": 580,
-            "Ver": 1,
-            "IsHistory": false,
-            "Value": "車載半導体顧客開拓",
-            "DisplayValue": "車載半導体顧客開拓",
-            "ItemTitle": true
-          },
-          "Body": "",
-          "StartTime": "2026-03-31T15:00:00",
-          "CompletionTime": {
-            "Status": {
-              "Value": 200
-            },
-            "UpdatedTime": "2026-06-14T12:59:06",
-            "Value": "2026-06-30T15:00:00",
-            "DisplayValue": "2026-06-30T00:00:00"
-          },
-          "ProgressRate": {
-            "CreatedTime": "2026-06-14T12:59:06",
-            "StartTime": "2026-03-31T15:00:00",
-            "CompletionTime": "2026-06-30T15:00:00",
-            "Value": 50.0,
-            "UpdatedTime": "2026-06-14T12:59:06"
-          },
-          "Status": {
-            "Value": 200
-          },
-          "Manager": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "Owner": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "Locked": false,
-          "Comments": [],
-          "Creator": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "Updator": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "CreatedTime": {
-            "Value": "2026-06-14T12:59:06",
-            "DisplayValue": "2026-06-14T21:59:06"
-          }
-        },
-        {
-          "ClassHash": {
-            "ClassA": "556"
-          },
-          "NumHash": {},
-          "DateHash": {},
-          "DescriptionHash": {},
-          "CheckHash": {},
-          "SiteId": 552,
-          "IssueId": 579,
-          "Ver": 1,
-          "Title": {
-            "Id": 579,
-            "Ver": 1,
-            "IsHistory": false,
-            "Value": "検査データ自動集計案件",
-            "DisplayValue": "検査データ自動集計案件",
-            "ItemTitle": true
-          },
-          "Body": "親部門目標: 半導体品質トレーサビリティの強化",
-          "StartTime": "2026-06-16T15:00:00",
-          "CompletionTime": {
-            "Status": {
-              "Value": 100
-            },
-            "UpdatedTime": "2026-06-14T12:59:06",
-            "Value": "2026-08-30T15:00:00",
-            "DisplayValue": "2026-08-30T00:00:00"
-          },
-          "ProgressRate": {
-            "CreatedTime": "2026-06-14T12:59:06",
-            "StartTime": "2026-06-16T15:00:00",
-            "CompletionTime": "2026-08-30T15:00:00",
-            "Value": 15.0,
-            "UpdatedTime": "2026-06-14T12:59:06"
-          },
-          "Status": {
-            "Value": 100
-          },
-          "Manager": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "Owner": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "Locked": false,
-          "Comments": [],
-          "Creator": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "Updator": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "CreatedTime": {
-            "Value": "2026-06-14T12:59:06",
-            "DisplayValue": "2026-06-14T21:59:06"
-          }
-        },
-        {
-          "ClassHash": {
-            "ClassA": "557"
-          },
-          "NumHash": {},
-          "DateHash": {},
-          "DescriptionHash": {},
-          "CheckHash": {},
-          "SiteId": 552,
-          "IssueId": 578,
-          "Ver": 1,
-          "Title": {
-            "Id": 578,
-            "Ver": 1,
-            "IsHistory": false,
-            "Value": "露光工程スケジューラ改善案件",
-            "DisplayValue": "露光工程スケジューラ改善案件",
-            "ItemTitle": true
-          },
-          "Body": "親部門目標: 半導体製造ラインの納期遵守率95%達成",
-          "StartTime": "2026-06-09T15:00:00",
-          "CompletionTime": {
-            "Status": {
-              "Value": 100
-            },
-            "UpdatedTime": "2026-06-14T12:59:06",
-            "Value": "2026-07-31T15:00:00",
-            "DisplayValue": "2026-07-31T00:00:00"
-          },
-          "ProgressRate": {
-            "CreatedTime": "2026-06-14T12:59:06",
-            "StartTime": "2026-06-09T15:00:00",
-            "CompletionTime": "2026-07-31T15:00:00",
-            "Value": 35.0,
-            "UpdatedTime": "2026-06-14T12:59:06"
-          },
-          "Status": {
-            "Value": 100
-          },
-          "Manager": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "Owner": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "Locked": false,
-          "Comments": [],
-          "Creator": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "Updator": {
-            "TenantId": 1,
-            "Id": 1,
-            "DeptId": 0,
-            "Dept": {
-              "TenantId": 0,
-              "Id": 0,
-              "Disabled": false
-            },
-            "LoginId": "Administrator",
-            "Name": "Administrator",
-            "UserCode": "",
-            "Body": "",
-            "TenantManager": true,
-            "ServiceManager": false,
-            "AllowCreationAtTopSite": false,
-            "AllowGroupAdministration": false,
-            "AllowGroupCreation": false,
-            "AllowApi": false,
-            "AllowMovingFromTopSite": false,
-            "Disabled": false
-          },
-          "CreatedTime": {
-            "Value": "2026-06-14T12:59:06",
-            "DisplayValue": "2026-06-14T21:59:06"
-          }
-        },
-        {
-          "ClassHash": {
-            "ClassA": "554"
-          },
-          "NumHash": {},
-          "DateHash": {},
-          "DescriptionHash": {},
-          "CheckHash": {},
-          "SiteId": 552,
-          "IssueId": 577,
-          "Ver": 1,
-          "Title": {
-            "Id": 577,
-            "Ver": 1,
-            "IsHistory": false,
-            "Value": "クリーンルーム環境改善",
-            "DisplayValue": "クリーンルーム環境改善",
-            "ItemTitle": true
-          },
-          "Body": "",
-          "StartTime": "2026-03-31T15:00:00",
-          "CompletionTime": {
-            "Status": {
-              "Value": 200
-            },
-            "UpdatedTime": "2026-06-14T12:59:06",
-            "Value": "2026-04-18T15:00:00",
-            "DisplayValue": "2026-04-18T00:00:00"
-          },
-          "ProgressRate": {
-            "CreatedTime": "2026-06-14T12:59:06",
-            "StartTime": "2026-03-31T15:00:00",
-            "CompletionTime": "2026-04-18T15:00:00",
-            "Value": 75.0,
             "UpdatedTime": "2026-06-14T12:59:06"
           },
           "Status": {
@@ -4555,6 +3591,970 @@
           }
         }
       ]
+    },
+    {
+      "Header": [
+        {
+          "SiteId": 552,
+          "SiteTitle": "案件",
+          "Columns": {
+            "IssueId": "ID",
+            "Title": "タイトル",
+            "Body": "内容",
+            "Comments": "コメント",
+            "StartTime": "開始",
+            "CompletionTime": "完了",
+            "ProgressRate": "進捗率",
+            "Status": "状況",
+            "Manager": "管理者",
+            "Owner": "担当者",
+            "ClassA": "部門目標",
+            "Creator": "作成者",
+            "Updator": "更新者",
+            "UpdatedTime": "更新日時"
+          }
+        }
+      ],
+      "Body": [
+        {
+          "ClassHash": {
+            "ClassA": "554"
+          },
+          "NumHash": {},
+          "DateHash": {},
+          "DescriptionHash": {},
+          "CheckHash": {},
+          "SiteId": 552,
+          "IssueId": 583,
+          "Ver": 1,
+          "Title": {
+            "Id": 583,
+            "Ver": 1,
+            "IsHistory": false,
+            "Value": "欠陥検査AI自動化",
+            "DisplayValue": "欠陥検査AI自動化",
+            "ItemTitle": true
+          },
+          "Body": "",
+          "StartTime": "2026-04-04T15:00:00",
+          "CompletionTime": {
+            "Status": {
+              "Value": 200
+            },
+            "UpdatedTime": "2026-06-14T12:59:06",
+            "Value": "2026-07-31T15:00:00",
+            "DisplayValue": "2026-07-31T00:00:00"
+          },
+          "ProgressRate": {
+            "CreatedTime": "2026-06-14T12:59:06",
+            "StartTime": "2026-04-04T15:00:00",
+            "CompletionTime": "2026-07-31T15:00:00",
+            "Value": 40.0,
+            "UpdatedTime": "2026-06-14T12:59:06"
+          },
+          "Status": {
+            "Value": 200
+          },
+          "Manager": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "Owner": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "Locked": false,
+          "Comments": [],
+          "Creator": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "Updator": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "CreatedTime": {
+            "Value": "2026-06-14T12:59:06",
+            "DisplayValue": "2026-06-14T21:59:06"
+          }
+        },
+        {
+          "ClassHash": {
+            "ClassA": "553"
+          },
+          "NumHash": {},
+          "DateHash": {},
+          "DescriptionHash": {},
+          "CheckHash": {},
+          "SiteId": 552,
+          "IssueId": 582,
+          "Ver": 1,
+          "Title": {
+            "Id": 582,
+            "Ver": 1,
+            "IsHistory": false,
+            "Value": "EUV露光プロセス最適化",
+            "DisplayValue": "EUV露光プロセス最適化",
+            "ItemTitle": true
+          },
+          "Body": "",
+          "StartTime": "2026-04-09T15:00:00",
+          "CompletionTime": {
+            "Status": {
+              "Value": 200
+            },
+            "UpdatedTime": "2026-06-14T12:59:06",
+            "Value": "2026-07-15T15:00:00",
+            "DisplayValue": "2026-07-15T00:00:00"
+          },
+          "ProgressRate": {
+            "CreatedTime": "2026-06-14T12:59:06",
+            "StartTime": "2026-04-09T15:00:00",
+            "CompletionTime": "2026-07-15T15:00:00",
+            "Value": 35.0,
+            "UpdatedTime": "2026-06-14T12:59:06"
+          },
+          "Status": {
+            "Value": 200
+          },
+          "Manager": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "Owner": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "Locked": false,
+          "Comments": [],
+          "Creator": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "Updator": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "CreatedTime": {
+            "Value": "2026-06-14T12:59:06",
+            "DisplayValue": "2026-06-14T21:59:06"
+          }
+        },
+        {
+          "ClassHash": {
+            "ClassA": "553"
+          },
+          "NumHash": {},
+          "DateHash": {},
+          "DescriptionHash": {},
+          "CheckHash": {},
+          "SiteId": 552,
+          "IssueId": 581,
+          "Ver": 1,
+          "Title": {
+            "Id": 581,
+            "Ver": 1,
+            "IsHistory": false,
+            "Value": "3nm試作ライン構築",
+            "DisplayValue": "3nm試作ライン構築",
+            "ItemTitle": true
+          },
+          "Body": "",
+          "StartTime": "2026-03-31T15:00:00",
+          "CompletionTime": {
+            "Status": {
+              "Value": 200
+            },
+            "UpdatedTime": "2026-06-14T12:59:06",
+            "Value": "2026-06-30T15:00:00",
+            "DisplayValue": "2026-06-30T00:00:00"
+          },
+          "ProgressRate": {
+            "CreatedTime": "2026-06-14T12:59:06",
+            "StartTime": "2026-03-31T15:00:00",
+            "CompletionTime": "2026-06-30T15:00:00",
+            "Value": 55.0,
+            "UpdatedTime": "2026-06-14T12:59:06"
+          },
+          "Status": {
+            "Value": 200
+          },
+          "Manager": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "Owner": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "Locked": false,
+          "Comments": [],
+          "Creator": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "Updator": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "CreatedTime": {
+            "Value": "2026-06-14T12:59:06",
+            "DisplayValue": "2026-06-14T21:59:06"
+          }
+        },
+        {
+          "ClassHash": {
+            "ClassA": "555"
+          },
+          "NumHash": {},
+          "DateHash": {},
+          "DescriptionHash": {},
+          "CheckHash": {},
+          "SiteId": 552,
+          "IssueId": 580,
+          "Ver": 1,
+          "Title": {
+            "Id": 580,
+            "Ver": 1,
+            "IsHistory": false,
+            "Value": "車載半導体顧客開拓",
+            "DisplayValue": "車載半導体顧客開拓",
+            "ItemTitle": true
+          },
+          "Body": "",
+          "StartTime": "2026-03-31T15:00:00",
+          "CompletionTime": {
+            "Status": {
+              "Value": 200
+            },
+            "UpdatedTime": "2026-06-14T12:59:06",
+            "Value": "2026-06-30T15:00:00",
+            "DisplayValue": "2026-06-30T00:00:00"
+          },
+          "ProgressRate": {
+            "CreatedTime": "2026-06-14T12:59:06",
+            "StartTime": "2026-03-31T15:00:00",
+            "CompletionTime": "2026-06-30T15:00:00",
+            "Value": 50.0,
+            "UpdatedTime": "2026-06-14T12:59:06"
+          },
+          "Status": {
+            "Value": 200
+          },
+          "Manager": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "Owner": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "Locked": false,
+          "Comments": [],
+          "Creator": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "Updator": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "CreatedTime": {
+            "Value": "2026-06-14T12:59:06",
+            "DisplayValue": "2026-06-14T21:59:06"
+          }
+        },
+        {
+          "ClassHash": {
+            "ClassA": "556"
+          },
+          "NumHash": {},
+          "DateHash": {},
+          "DescriptionHash": {},
+          "CheckHash": {},
+          "SiteId": 552,
+          "IssueId": 579,
+          "Ver": 1,
+          "Title": {
+            "Id": 579,
+            "Ver": 1,
+            "IsHistory": false,
+            "Value": "検査データ自動集計案件",
+            "DisplayValue": "検査データ自動集計案件",
+            "ItemTitle": true
+          },
+          "Body": "親部門目標: 半導体品質トレーサビリティの強化",
+          "StartTime": "2026-06-16T15:00:00",
+          "CompletionTime": {
+            "Status": {
+              "Value": 100
+            },
+            "UpdatedTime": "2026-06-14T12:59:06",
+            "Value": "2026-08-30T15:00:00",
+            "DisplayValue": "2026-08-30T00:00:00"
+          },
+          "ProgressRate": {
+            "CreatedTime": "2026-06-14T12:59:06",
+            "StartTime": "2026-06-16T15:00:00",
+            "CompletionTime": "2026-08-30T15:00:00",
+            "Value": 15.0,
+            "UpdatedTime": "2026-06-14T12:59:06"
+          },
+          "Status": {
+            "Value": 100
+          },
+          "Manager": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "Owner": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "Locked": false,
+          "Comments": [],
+          "Creator": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "Updator": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "CreatedTime": {
+            "Value": "2026-06-14T12:59:06",
+            "DisplayValue": "2026-06-14T21:59:06"
+          }
+        },
+        {
+          "ClassHash": {
+            "ClassA": "557"
+          },
+          "NumHash": {},
+          "DateHash": {},
+          "DescriptionHash": {},
+          "CheckHash": {},
+          "SiteId": 552,
+          "IssueId": 578,
+          "Ver": 1,
+          "Title": {
+            "Id": 578,
+            "Ver": 1,
+            "IsHistory": false,
+            "Value": "露光工程スケジューラ改善案件",
+            "DisplayValue": "露光工程スケジューラ改善案件",
+            "ItemTitle": true
+          },
+          "Body": "親部門目標: 半導体製造ラインの納期遵守率95%達成",
+          "StartTime": "2026-06-09T15:00:00",
+          "CompletionTime": {
+            "Status": {
+              "Value": 100
+            },
+            "UpdatedTime": "2026-06-14T12:59:06",
+            "Value": "2026-07-31T15:00:00",
+            "DisplayValue": "2026-07-31T00:00:00"
+          },
+          "ProgressRate": {
+            "CreatedTime": "2026-06-14T12:59:06",
+            "StartTime": "2026-06-09T15:00:00",
+            "CompletionTime": "2026-07-31T15:00:00",
+            "Value": 35.0,
+            "UpdatedTime": "2026-06-14T12:59:06"
+          },
+          "Status": {
+            "Value": 100
+          },
+          "Manager": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "Owner": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "Locked": false,
+          "Comments": [],
+          "Creator": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "Updator": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "CreatedTime": {
+            "Value": "2026-06-14T12:59:06",
+            "DisplayValue": "2026-06-14T21:59:06"
+          }
+        },
+        {
+          "ClassHash": {
+            "ClassA": "554"
+          },
+          "NumHash": {},
+          "DateHash": {},
+          "DescriptionHash": {},
+          "CheckHash": {},
+          "SiteId": 552,
+          "IssueId": 577,
+          "Ver": 1,
+          "Title": {
+            "Id": 577,
+            "Ver": 1,
+            "IsHistory": false,
+            "Value": "クリーンルーム環境改善",
+            "DisplayValue": "クリーンルーム環境改善",
+            "ItemTitle": true
+          },
+          "Body": "",
+          "StartTime": "2026-03-31T15:00:00",
+          "CompletionTime": {
+            "Status": {
+              "Value": 200
+            },
+            "UpdatedTime": "2026-06-14T12:59:06",
+            "Value": "2026-04-18T15:00:00",
+            "DisplayValue": "2026-04-18T00:00:00"
+          },
+          "ProgressRate": {
+            "CreatedTime": "2026-06-14T12:59:06",
+            "StartTime": "2026-03-31T15:00:00",
+            "CompletionTime": "2026-04-18T15:00:00",
+            "Value": 75.0,
+            "UpdatedTime": "2026-06-14T12:59:06"
+          },
+          "Status": {
+            "Value": 200
+          },
+          "Manager": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "Owner": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "Locked": false,
+          "Comments": [],
+          "Creator": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "Updator": {
+            "TenantId": 1,
+            "Id": 1,
+            "DeptId": 0,
+            "Dept": {
+              "TenantId": 0,
+              "Id": 0,
+              "Disabled": false
+            },
+            "LoginId": "Administrator",
+            "Name": "Administrator",
+            "UserCode": "",
+            "Body": "",
+            "TenantManager": true,
+            "ServiceManager": false,
+            "AllowCreationAtTopSite": false,
+            "AllowGroupAdministration": false,
+            "AllowGroupCreation": false,
+            "AllowApi": false,
+            "AllowMovingFromTopSite": false,
+            "Disabled": false
+          },
+          "CreatedTime": {
+            "Value": "2026-06-14T12:59:06",
+            "DisplayValue": "2026-06-14T21:59:06"
+          }
+        }
+      ]
     }
   ],
   "Permissions": [
@@ -4575,11 +4575,11 @@
       "Permissions": []
     },
     {
-      "SiteId": 552,
+      "SiteId": 551,
       "Permissions": []
     },
     {
-      "SiteId": 551,
+      "SiteId": 552,
       "Permissions": []
     }
   ],
